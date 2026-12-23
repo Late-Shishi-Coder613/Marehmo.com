@@ -1,0 +1,11 @@
+{
+  "name": "jfm-directory",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node src/build.js",
+    "test": "node --test test/"
+  },
+  "engines": { "node": ">=18" }
+}

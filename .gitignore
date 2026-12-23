@@ -1,0 +1,24 @@
+data/backups/
+dist/
+node_modules/
+package-out/
+data/reports.json
+.env
+data/dist/
+.update-key
+.offline-last.json
+data/update.json
+ai/model/
+ai/cache/
+ai/node_modules/
+.aider*
+
+# Live data stays on this computer only; new copies start from src/seed.js.
+data/
+# Python leftovers carry this computer's folder paths.
+__pycache__/
+*.pyc
+# Private notes for Claude, and scratch files.
+CLAUDE.local.md
+tmp/
+to_do.txt

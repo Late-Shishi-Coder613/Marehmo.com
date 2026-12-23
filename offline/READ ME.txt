@@ -1,0 +1,21 @@
+JFM OFFLINE COPY
+
+Opening it
+  Python installed: double-click JFM.pyw.
+  Portable Python: run  <your python folder>\pythonw.exe  <this folder>\JFM.pyw
+  (use pythonw.exe, not python.exe, so no black window stays open).
+  The site opens in your browser. It works with no internet.
+  No Python at all? Open site\index.html directly. Updates and notes need Python.
+
+Getting an update
+  1. Ask for one. You get a 6-letter JustBeamIt code.
+  2. Click "Offline copy · updates" at the bottom right of the site.
+  3. Type the code and click "Get update". Do it within about 10 minutes.
+  Updates are checked against your update-key file before installing, so a wrong file does nothing.
+  If something breaks, "Go back to the previous version" undoes the last update.
+
+Sending your notes back
+  Mistake reports and ideas you send from this copy are kept in my-notes.json.
+  On the same page, "Send them back by JustBeamIt" gives you a code to pass on.
+
+Keep update-key private and do not delete it, or updates will not install.

@@ -1,0 +1,68 @@
+name: jfm
+services:
+  site:
+    build: .
+    container_name: jfm
+    restart: unless-stopped
+    ports:
+      # Public site without the backend. Point the Cloudflare tunnel here.
+      - "127.0.0.1:4614:4614"
+      # Backend. NEVER point the tunnel here.
+      - "127.0.0.1:4613:4613"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # Remove this line to switch the AI search off. The normal search keeps working.
+      AI_URL: http://ai:4620
+    networks: [default, inside]
+    volumes:
+      # Refuses to start when the data is missing (for example the drive is not mounted yet), so it never starts empty.
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind: { create_host_path: false }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 300m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4614/robots.txt"]
+      interval: 60s
+      timeout: 5s
+      start_period: 10s
+
+  # AI search. Optional: when it is off or slow, the site uses its normal search.
+  ai:
+    build: ./ai
+    container_name: jfm-ai
+    restart: unless-stopped
+    environment:
+      SITE_URL: http://site:4614
+    networks: [inside]
+    volumes:
+      - type: bind
+        source: ./ai/model
+        target: /app/model
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./ai/cache
+        target: /app/cache
+        bind: { create_host_path: false }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4620/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 60s
+      timeout: 5s
+      start_period: 120s
+
+networks:
+  # No way out to the internet from here.
+  inside:
+    internal: true

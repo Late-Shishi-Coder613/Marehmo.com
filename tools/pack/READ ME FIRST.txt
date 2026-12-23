@@ -1,0 +1,16 @@
+Unzip the whole folder before opening anything.
+
+TO OPEN THE BACKEND
+  In a terminal:  <this folder>\node\node.exe <this folder>\start.js
+  Or double-click start-backend-windows.bat. Keep the window open while you use it.
+  Mac or Linux: install Node 22 or newer, then run start-backend-mac-linux.sh
+  Backend: http://localhost:4613/admin/
+  Site:    http://localhost:4613/
+
+UPDATES
+  In the backend, open "Updates for this copy" and type the JustBeamIt code you were given.
+  Entries and settings you changed here are kept, and new ones are added. The same page sends your changes back.
+  Keep the update-key file private and do not delete it, or updates will not install.
+
+TO SEE THE SITE WITHOUT THE BACKEND
+  Open the "site" folder and double-click index.html. Updates do not change that folder.
