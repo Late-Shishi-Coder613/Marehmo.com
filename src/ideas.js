@@ -8,8 +8,16 @@ const STATUS = ['open', 'planned', 'done', 'declined'];
 const START = [
   ['hebrew', 'A full עברית version of the site', 'Every page and menu in עברית, right to left.'],
   ['offline', 'A version that works offline and updates itself', 'Install it once, use it with no internet, and it catches up when you are connected.'],
-  ['being-built', 'A “who is building what” board', 'Post what you are working on, so two people do not build the same thing.'],
-  ['comments', 'Comments on each page', 'Ask questions and share tips under any program. Closed when no moderator is around.']
+  ['keypad', 'A version for keypad phones', 'The whole site works with just the arrow keys and OK, in a keypad phone’s browser.'],
+  ['starter-packs', 'Starter packs for a fresh computer', 'One list per need, like learning, programming or the basics, to install in one go.'],
+  ['rss', 'An RSS feed of new and updated entries', 'Follow what’s new without an account or an email list.'],
+  ['portable', 'A “works without installing” filter', 'Find portable programs you can run from a USB stick.'],
+  ['old-windows', 'A filter for old Windows', 'Show what still runs on Windows 7 or older.'],
+  ['compare', 'Compare two programs side by side', 'Pick two and see their details next to each other.'],
+  ['guides', 'Step-by-step guides', 'For example, setting up a kosher phone from scratch, start to finish.'],
+  ['yiddish', 'A Yiddish version of the site', 'Every page and menu in Yiddish.'],
+  ['print', 'Print a list to take offline', 'A clean printout of a category, for a computer with no internet.'],
+  ['usb', 'The whole site on a USB stick', 'One download that carries the site to a computer with no internet.']
 ].map(([id, title, text]) => ({ id, type: 'feature', title, text, status: 'open', reply: '', entry: '', from: 'site', created: '2026-12-17' }));
 const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n);
 let mem = null, version = 0;

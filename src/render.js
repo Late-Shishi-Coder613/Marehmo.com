@@ -156,7 +156,7 @@ const pick = (arr, n) => { const a = arr.slice(); for (let i = a.length - 1; i >
 
 const ideaRow = (c, i, withForm) => {
   const S = c.S, e = i.entry && c.byId.get(i.entry), closed = i.status === 'done' || i.status === 'declined';
-  return `<li class="idea" id="idea-${esc(i.id)}" data-idea="${esc(i.id)}" data-status="${esc(i.status)}"><button type="button" class="vote" data-vote="${esc(i.id)}" aria-pressed="false" aria-label="${esc(S.vote)}: ${esc(i.title)}"${closed ? ' disabled' : ''}>${icon('up')}<span class="cnt">0</span></button><div><h3 dir="auto">${esc(i.title)}</h3>${i.text ? `<p dir="auto">${esc(i.text)}</p>` : ''}${i.reply && withForm ? `<p class="reply" dir="auto"><strong>${esc(S.ourReply)}:</strong> ${esc(i.reply)}</p>` : ''}<p class="idea-foot">${i.from === 'site' && i.status === 'open' ? `<small>${esc(S.ourIdea)}</small>` : ''}${i.status === 'open' ? '' : `<span class="chip idea-${esc(i.status)}">${esc(S[i.status])}</span>`}${e ? `<a href="/e/${esc(e.id)}/">${esc(S.seeIt)}: ${esc(e.name)}</a>` : ''}</p></div></li>`;
+  return `<li class="idea" id="idea-${esc(i.id)}" data-idea="${esc(i.id)}" data-status="${esc(i.status)}"><button type="button" class="vote" data-vote="${esc(i.id)}" aria-pressed="false" aria-label="${esc(S.vote)}: ${esc(i.title)}"${closed ? ' disabled' : ''}>${icon('up')}<span class="cnt">0</span></button><div><h3 dir="auto">${esc(i.title)}</h3>${i.text ? `<p dir="auto">${esc(i.text)}</p>` : ''}${i.reply && withForm ? `<p class="reply" dir="auto"><strong>${esc(S.ourReply)}:</strong> ${esc(i.reply)}</p>` : ''}<p class="idea-foot">${i.status === 'open' ? '' : `<span class="chip idea-${esc(i.status)}">${esc(S[i.status])}</span>`}${e ? `<a href="/e/${esc(e.id)}/">${esc(S.seeIt)}: ${esc(e.name)}</a>` : ''}</p></div></li>`;
 };
 function ideaList(only) {
   const n = likes.counts(), rank = { planned: 0, open: 0, done: 1, declined: 2 };
@@ -214,7 +214,7 @@ const homePage = c => {
 const explorePage = c => page(c, { kind: 'explore', path: '/explore/', title: (c.doc.menu.find(m => m.url === '/explore/') || { label: 'Explore' }).label, body: `<div class="explore">${sections(c, c.doc.explore)}</div>` });
 const ideasPage = c => {
   const l = ideaList();
-  return page(c, { kind: 'suggest', path: '/suggest/', title: c.S.suggest, body: `<div class="ideas-cols"><div class="ask"><h1>${esc(c.S.suggestTitle)}</h1><p class="lead">${esc(c.S.suggestIntro)}</p>${feedbackForm(c, { path: '/suggest/', title: c.S.suggest }, 'suggest')}</div>
+  return page(c, { kind: 'suggest', path: '/suggest/', title: c.S.suggest, body: `<div class="ideas-cols"><div class="ask"><h1>${esc(c.S.suggestTitle)}</h1><p class="lead">${esc(c.S.suggestIntro)}</p><p class="muted small">${esc(c.S.ownWords)} <a href="/p/find-a-way/">${esc(c.S.ownWordsWhy)}</a></p>${feedbackForm(c, { path: '/suggest/', title: c.S.suggest }, 'suggest')}</div>
 <section class="board"><h2>${esc(c.S.board)}</h2><p class="muted">${esc(c.S.boardIntro)}</p>${l.length ? `<ul class="ideas">${l.map(i => ideaRow(c, i, true)).join('')}</ul>` : `<p>${esc(c.S.noIdeas)}</p>`}</section></div>` });
 };
 
