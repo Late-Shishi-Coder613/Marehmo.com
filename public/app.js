@@ -53,15 +53,101 @@
   function warm() { if (!proofs.length && !mining && window.fetch && window.Promise && location.protocol !== 'file:') mine()['catch'](function () { /* tried again when needed */ }); }
   function post(url, data, again) {
     var body = JSON.stringify(data);
+    if (OFF.on && navigator.onLine === false && url !== '/find') return hold(url, data);
     return proof().then(function (tok) {
       warm();
       return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: body });
-    }).then(function (r) {
+    }, function (err) { if (OFF.on && url !== '/find' && !(err && err.status)) return hold(url, data); throw err; }).then(function (r) {
       if (r.status !== 403 || again) return r;
       return r.clone().json().then(function (o) { return o && o.proof ? post(url, data, true) : r; }, function () { return r; });
     });
   }
   document.addEventListener('focusin', function (ev) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) warm(); });
+
+  // ---- Works offline (only for someone who turns it on) ----
+  // The browser keeps a copy of every page (the service worker in sw.js serves it when there is no internet),
+  // and refreshes only what changed each time it is back online. Likes, answers and messages made offline wait
+  // on the device and are sent when the internet comes back. Turning it off deletes all of it.
+  var OFF = { on: false, can: !!(window.caches && navigator.serviceWorker && window.Promise && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/^\/admin/.test(location.pathname)) };
+  var OFF_CACHE = 'marehmo-offline', OFF_QUEUE = 'jfm:waiting';
+  function queue() { try { return JSON.parse(localStorage.getItem(OFF_QUEUE)) || []; } catch (e) { return []; } }
+  function setQueue(l) { try { if (l.length) localStorage.setItem(OFF_QUEUE, JSON.stringify(l)); else localStorage.removeItem(OFF_QUEUE); } catch (e) { /* storage is off */ } }
+  function hold(url, data) { var l = queue(); l.push({ url: url, data: data }); setQueue(l.slice(-100)); return Promise.reject({ queued: true }); }
+  var flushing = false;
+  function flush() {
+    if (flushing || !OFF.on || navigator.onLine === false) return;
+    var l = queue(); if (!l.length) return;
+    flushing = true;
+    (function next() {
+      var l = queue(); if (!l.length || navigator.onLine === false) { flushing = false; return; }
+      var it = l[0];
+      fetchProofed(it.url, it.data).then(function () { setQueue(queue().slice(1)); next(); }, function () { flushing = false; });
+    })();
+  }
+  // Like post(), but never holds anything back: used to send what was held.
+  function fetchProofed(url, data) {
+    return proof().then(function (tok) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: JSON.stringify(data) }); })
+      .then(function (r) { if (r.status === 403) return r.clone().json().then(function (o) { if (o && o.proof) throw 0; return r; }); return r; });
+  }
+  // Brings the copy on this device up to date. Only pages that changed are downloaded again.
+  function offSync(progress) {
+    return Promise.all([fetch('/offline.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), caches.open(OFF_CACHE)]).then(function (got) {
+      var m = got[0], c = got[1];
+      return c.match('/offline.json').then(function (r) { return r ? r.json() : { files: {} }; }).then(function (old) {
+        var want = Object.keys(m.files).filter(function (p) { return old.files[p] !== m.files[p]; }), gone = Object.keys(old.files).filter(function (p) { return !(p in m.files); });
+        var done = 0, total = want.length, i = 0;
+        function worker() {
+          if (i >= want.length) return Promise.resolve();
+          var p = want[i++];
+          return fetch(p, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(p); return c.put(p, r); }).then(function () { done++; if (progress) progress(done, total); return worker(); });
+        }
+        return Promise.all([worker(), worker(), worker(), worker()]).then(function () {
+          return Promise.all(gone.map(function (p) { return c['delete'](p); }));
+        }).then(function () { return c.put('/offline.json', new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json' } })); });
+      });
+    });
+  }
+  function offOn(progress) {
+    return navigator.serviceWorker.register('/sw.js').then(function () { OFF.on = true; return offSync(progress); });
+  }
+  function offOff() {
+    OFF.on = false; setQueue([]);
+    return navigator.serviceWorker.getRegistrations().then(function (l) { return Promise.all(l.map(function (r) { return r.unregister(); })); })
+      .then(function () { return caches['delete'](OFF_CACHE); });
+  }
+  var offReady = !OFF.can ? Promise.resolve(false) : navigator.serviceWorker.getRegistration('/').then(function (r) { OFF.on = !!r; return OFF.on; }, function () { return false; });
+  offReady.then(function (on) {
+    if (!on) return;
+    if (navigator.onLine !== false) { offSync()['catch'](function () { /* next time */ }); flush(); }
+  });
+  window.addEventListener('online', function () { if (OFF.on) { offSync()['catch'](function () { /* next time */ }); flush(); } });
+  // The switch, used both in the bar at the top and on the Settings page.
+  function offSwitch(after) {
+    var box = el('input', { type: 'checkbox', 'class': 'switch', role: 'switch' }), out = el('span', { 'class': 'off-status', role: 'status' });
+    box.checked = OFF.on; offReady.then(function (on) { box.checked = on; });
+    box.addEventListener('change', function () {
+      box.disabled = true;
+      if (box.checked) {
+        out.textContent = S.offlineSaving.replace('{n}', '0').replace('{t}', '…');
+        offOn(function (n, t) { out.textContent = S.offlineSaving.replace('{n}', n).replace('{t}', t); })
+          .then(function () { out.textContent = S.offlineDone; box.disabled = false; if (after) after(true); })
+          ['catch'](function () { offOff(); box.checked = false; box.disabled = false; out.textContent = S.offlineFailed; });
+      } else offOff().then(function () { out.textContent = S.offlineRemoved; box.disabled = false; if (after) after(false); });
+    });
+    return [el('label', { 'class': 'off-switch' }, [box, el('span', { text: S.offlineLabel })]), out];
+  }
+  function offBar() {
+    if (!OFF.can || OFF.on || get('offlineBarNo') || page === 'settings' || $('#offline-bar')) return;
+    fetch('/offline.json', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      if (!r.ok || OFF.on) return;
+      var bar = el('div', { id: 'offline-bar', role: 'region', 'aria-label': S.offlineLabel });
+      function shut() { if (bar.parentNode) bar.parentNode.removeChild(bar); }
+      bar.appendChild(el('div', { 'class': 'wrap' }, [el('span', { text: S.offlineAsk })].concat(offSwitch(function (on) { if (on) setTimeout(shut, 4000); }), [
+        el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore }),
+        el('button', { type: 'button', 'class': 'linkish off-close', 'aria-label': S.offlineNo, title: S.offlineNo, text: '×', onclick: function () { set('offlineBarNo', true, true); shut(); } })])));
+      var top = $('header.top'); document.body.insertBefore(bar, top || document.body.firstChild);
+    })['catch'](function () { /* no offline list here: an exported copy */ });
+  }
   // Nothing is kept on the device until the visitor says yes. Until then, and after a no, choices last only while the page is open.
   var NO = 'jfm:no';
   delete store.who; // a code older versions made up for each browser
@@ -384,7 +470,7 @@
     mark(now); step(was, -1); step(now, 1); dress(document);
     post('/works', { entry: id, filter: k, say: now, was: was })
       .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw r; N[t + 'y'] = r.y; N[t + 'n'] = r.n; dress(document); })
-      .catch(function (r) { mark(was); step(now, -1); step(was, 1); dress(document); $('.fv-st', li).textContent = r && r.errors ? r.errors[0] : S.notSaved; });
+      .catch(function (r) { if (r && r.queued) { $('.fv-st', li).textContent = S.offlineHeld; return; } mark(was); step(now, -1); step(was, 1); dress(document); $('.fv-st', li).textContent = r && r.errors ? r.errors[0] : S.notSaved; });
   }
   document.addEventListener('click', function (ev) {
     if (!D || !ev.target.closest) return;
@@ -792,6 +878,7 @@
       if (!file.files[0]) return;
       file.files[0].text().then(function (t) { var o = JSON.parse(t); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; if (o.saved) o.saved = [].concat(o.saved).filter(function (s) { return s && typeof s.url === 'string' && /^\/(?![\/\\])/.test(s.url); }); delete o.who; o.keep = !!store.keep; store = o; save(); look(); settingsStart(); if (!store.keep) askKeep(); }).catch(function () { window.alert('That is not a settings file.'); });
     } });
+    if (OFF.can) group(S.offlineLabel, [el('p', { 'class': 'muted small' }, [S.offlineHelp + ' ', el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore })])].concat(offSwitch()));
     group('Move or reset', [el('p', { 'class': 'muted small' }, [(store.keep ? S.deviceYes : S.deviceNo) + ' ', store.keep ? null : el('button', { type: 'button', 'class': 'linkish', text: S.keepYes, onclick: function () { keep(true); } }), ' ', el('a', { href: to('/p/privacy/'), text: S.privacyLink })]), el('p', { 'class': 'actions' }, [
       el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipSaveFile, text: 'Save settings to a file', onclick: saveFile }),
       el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipLoadFile, text: 'Load from a file', onclick: function () { file.click(); } }),
@@ -845,7 +932,7 @@
     post('/report', data).then(function (r) {
       if (!/json/.test(r.headers.get('content-type') || '')) throw 0;
       return r.json();
-    }).then(function (r) { if (r.ok) { rf.reset(); say(rf.getAttribute('data-thanks')); } else say(r.errors.join(' ')); }).catch(manual);
+    }).then(function (r) { if (r.ok) { rf.reset(); say(rf.getAttribute('data-thanks')); } else say(r.errors.join(' ')); }).catch(function (e) { if (e && e.queued) { rf.reset(); say(S.offlineHeld); } else manual(); });
   }); });
 
   function ideasStart() {
@@ -904,7 +991,7 @@
     if (page === 'entry') { var id = current(), seen = arr('seen').filter(function (x) { return x !== id; }); seen.push(id); set('seen', seen.slice(-300), true); }
     if (page === 'browse') browseStart();
     if (page === 'settings') settingsStart();
-    dress(document); privacyStart();
+    dress(document); privacyStart(); offReady.then(offBar);
     if (!store.keep && Object.keys(store).some(function (k) { return k !== 'seen' && k !== 'keep'; })) askKeep(); // saved by an older version, before we asked
   }).catch(function (e) { if (window.console) console.error(e); });
 })();

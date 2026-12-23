@@ -312,3 +312,12 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .way-about{margin:1rem 0 1.6rem;color:inherit}
 .way-about h2{margin-top:.6rem}
 .beta-tag{display:inline-block;margin-inline-start:.45rem;padding:.05rem .4rem;border-radius:.35rem;background:var(--help);color:var(--on-help);font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:.2em;line-height:1.3}
+#offline-bar{background:var(--help);color:var(--on-help);font-size:.92rem}
+#offline-bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.1rem;padding-top:.45rem;padding-bottom:.45rem}
+#offline-bar a{color:inherit}#offline-bar .wrap{position:relative;padding-inline-end:2.8rem}#offline-bar .off-close{position:absolute;inset-inline-end:.9rem;top:50%;transform:translateY(-50%);font-size:1.3rem;line-height:1;color:inherit;text-decoration:none}
+.off-switch{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;cursor:pointer}
+.switch{appearance:none;-webkit-appearance:none;width:2.4rem;height:1.35rem;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;flex:none;border:1px solid currentColor}
+.switch::after{content:"";position:absolute;top:.12rem;inset-inline-start:.12rem;width:1rem;height:1rem;border-radius:50%;background:var(--surface);transition:inset-inline-start .15s}
+.switch:checked{background:var(--accent)}.switch:checked::after{inset-inline-start:1.22rem}
+.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.switch:disabled{opacity:.6}
+.off-status:empty{display:none}.off-status{font-size:.88rem}

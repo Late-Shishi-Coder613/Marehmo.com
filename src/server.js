@@ -30,7 +30,7 @@ const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
 const ACCESS_TEAM = process.env.CF_ACCESS_TEAM || '', ACCESS_AUD = process.env.CF_ACCESS_AUD || '';
 const accessOk = ADMIN_HOST && ACCESS_TEAM && ACCESS_AUD ? access.make({ team: ACCESS_TEAM, aud: ACCESS_AUD, getKeys: access.getKeys }) : null;
 const ROOT = path.join(__dirname, '..');
-const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
+const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8' };
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" };
@@ -38,6 +38,23 @@ const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEO
 // Messages sent without JavaScript: at most NO_PROOF a minute, for everybody together.
 const NO_PROOF = 5; let noProof = [];
 const noProofBusy = () => { const now = Date.now(); noProof = noProof.filter(t => now - t < 60e3); if (noProof.length >= NO_PROOF) return true; noProof.push(now); return false; };
+
+// Everything a browser keeps when someone turns on "works offline": each page with a short fingerprint,
+// so a phone that comes back online fetches only what changed.
+let offlineList = null, offlineRev = '';
+function offlineFiles() {
+  const r = getRoutes();
+  const files = {}, hash = b => crypto.createHash('sha1').update(b).digest('base64').slice(0, 12);
+  for (const p of r.keys()) { const o = page(r, p); files[p] = hash(o.body || ''); }
+  for (const p of ['/style.css', '/app.js', '/tips.js']) files[p] = hash(fs.readFileSync(path.join(ROOT, STATIC[p])));
+  return files;
+}
+function offline() {
+  getRoutes();
+  const v = tableRev + '|' + ['/style.css', '/app.js', '/tips.js'].map(p => fs.statSync(path.join(ROOT, STATIC[p])).mtimeMs).join('/');
+  if (offlineRev !== v) { offlineList = JSON.stringify({ files: offlineFiles() }); offlineRev = v; }
+  return offlineList;
+}
 
 let table = null, tableRev = '';
 const getRoutes = () => { const d = store.load(), v = [d.rev, readmes.version(), abouts.version(), links.version(), ideas.version()].join('/'); if (tableRev !== v) { table = render.routes(d); tableRev = v; made.clear(); } return table; };
@@ -140,6 +157,7 @@ const handler = isPublic => async (req, res) => {
     }
     const origin = req.headers.origin, type = req.headers['content-type'] || '';
     if (req.method === 'POST' && origin && origin !== 'null' && origin.replace(/^https?:\/\//, '') !== req.headers.host) return send(403, 'text/plain', 'Request refused');
+    if (p === '/offline.json') return send(200, 'application/json; charset=utf-8', offline());
     if (p === '/proof') return send(200, 'application/json; charset=utf-8', JSON.stringify(proof.seed()));
     // Likes, answers, messages and AI search need a solved puzzle (see proof.js). A message sent without JavaScript
     // has none, so those share a small limit of their own.

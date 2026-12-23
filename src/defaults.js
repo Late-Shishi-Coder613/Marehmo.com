@@ -125,6 +125,16 @@ const strings = {
   privacyLink: 'Your privacy',
   privacyEmail: 'You can also email us:',
   betaTag: 'Beta',
+  offlineLabel: 'Works without internet',
+  offlineAsk: 'Use this site without internet too?',
+  offlineMore: 'How it works',
+  offlineNo: 'No thanks, don’t ask again',
+  offlineHelp: 'Keeps a copy of the whole site on this device, about 2 MB, and updates it whenever you’re back online.',
+  offlineSaving: 'Saving pages on this device: {n} of {t}',
+  offlineDone: 'Done. The site now works without internet on this device.',
+  offlineRemoved: 'Turned off. The copy on this device is deleted.',
+  offlineFailed: 'That didn’t work. Check your connection and try again.',
+  offlineHeld: 'Saved. It will be sent when you’re back online.',
   betaTip: 'The site is new and still being tested. Tell us what goes wrong.',
   askEach: 'I have a way to do this',
   wayTitle: 'You have a way to do this',
@@ -336,7 +346,15 @@ The “Open the site” button always goes to the official site. We don’t host
 Some things are left out of the normal lists so that they don’t get in your way: paid tools, well-known programs that you probably have already, things that are outdated or only useful to a few people, and some things that not everyone would want because of who made them. Nothing is hidden secretly. When you search, it tells you how many results were left out and why, and you can show them with one click. If you always want to see them, turn them on in [Settings](/settings/).
 
 ## Things we can’t do yet
-A few things we would like to do aren’t allowed the way we would want them. They are on [Help us find a way](/p/find-a-way/), in case you know a legal way to do them.` },
+A few things we would like to do aren’t allowed the way we would want them. They are on [Help us find a way](/p/find-a-way/), in case you know a legal way to do them.
+
+## Using it without internet
+
+Turn on “Works without internet”, in the bar at the top or on the Settings page. Your browser then keeps a copy of the whole site on this device, about 2 MB. When there’s no internet, or it’s very slow, pages open from that copy and search still works (only the AI part of search needs the internet). Every time you’re back online it quietly fetches whatever changed, so the copy stays up to date.
+
+Likes, filter answers and messages you send while offline wait on the device and go out as soon as you’re back online.
+
+To stop, turn it off on the Settings page and the copy is deleted. On an iPhone, Safari deletes the copy by itself if you don’t open the site for about a week.` },
   { id: 'privacy', title: 'Your privacy', body: `We don’t want to know who you are. There are no accounts, no adverts and nothing that follows you around.
 
 ## What stays on your device
@@ -344,6 +362,8 @@ A few things we would like to do aren’t allowed the way we would want them. Th
 Your settings, the things you liked, your filter answers, the searches you saved, which pages you opened and how many times we asked you before opening JTech Forums. They are kept in your browser, only if you said yes, and they are never sent to us as a list. The button above deletes them.
 
 If you say no, the site remembers only that you said no, until you close the browser, so that it doesn’t keep asking.
+
+If you turn on “Works without internet”, your browser also keeps a copy of the site’s pages, plus any likes, filter answers or messages you made while offline until they have been sent. You asked for that, so it happens without the question above. Turn it off on the Settings page and all of it is deleted.
 
 ## What we keep
 

@@ -330,3 +330,15 @@ test('a Beta tag next to the name, only when switched on', () => {
   d.settings.siteBeta = false; assert.ok(!render.routes(d).get('/browse/')().body.includes('beta-tag'));
   d.settings.siteBeta = true; assert.ok(/class="brand"[^>]*>[^<]*<span class="beta-tag"[^>]*>Beta<\/span><\/a>/.test(render.routes(d).get('/browse/')().body));
 });
+
+test('a list of every page for the offline copy, and the script that serves it', async () => {
+  const { spawn } = require('child_process'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'off-')), port = 4877;
+  const c = spawn(process.execPath, [path.join(__dirname, '../src/server.js')], { env: { ...process.env, PORT: port, PUBLIC_PORT: '', HOST: '127.0.0.1', DATA_DIR: dir, AI_URL: '' }, stdio: 'ignore' });
+  try {
+    let m; for (let i = 0; i < 100 && !m; i++) { try { m = await (await fetch(`http://127.0.0.1:${port}/offline.json`)).json(); } catch { await new Promise(r => setTimeout(r, 50)); } }
+    for (const p of ['/', '/browse/', '/index.json', '/app.js', '/style.css', '/404.html', '/p/about/']) assert.ok(m.files[p], p);
+    assert.ok(!Object.keys(m.files).some(p => p.startsWith('/admin')), 'never the backend');
+    const again = await (await fetch(`http://127.0.0.1:${port}/offline.json`)).json(); assert.deepStrictEqual(again, m, 'the same while nothing changed');
+    const sw = await fetch(`http://127.0.0.1:${port}/sw.js`); assert.strictEqual(sw.status, 200); assert.ok(/javascript/.test(sw.headers.get('content-type')));
+  } finally { c.kill(); }
+});

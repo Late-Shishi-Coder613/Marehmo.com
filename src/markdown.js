@@ -28,7 +28,7 @@ function markdown(src) {
       continue;
     }
     const h = l.match(/^(#{1,3})\s+(.+)/);
-    if (h) { flush(); const n = Math.max(2, h[1].length); out.push(`<h${n} dir="auto">${inline(h[2])}</h${n}>`); continue; }
+    if (h) { flush(); const n = Math.max(2, h[1].length), id = h[2].toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); out.push(`<h${n}${id ? ` id="${id}"` : ''} dir="auto">${inline(h[2])}</h${n}>`); continue; }
     const kind = /^\s*[-*]\s+/.test(l) ? 'ul' : /^\s*\d+[.)]\s+/.test(l) ? 'ol' : null;
     if (kind) {
       flush();
