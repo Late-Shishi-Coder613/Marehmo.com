@@ -337,6 +337,7 @@ test('a list of every page for the offline copy, and the script that serves it',
   try {
     let m; for (let i = 0; i < 100 && !m; i++) { try { m = await (await fetch(`http://127.0.0.1:${port}/offline.json`)).json(); } catch { await new Promise(r => setTimeout(r, 50)); } }
     for (const p of ['/', '/browse/', '/index.json', '/app.js', '/style.css', '/404.html', '/p/about/']) assert.ok(m.files[p], p);
+    assert.ok(m.mb >= 1 && m.mb < 50, 'says roughly how big it is');
     assert.ok(!Object.keys(m.files).some(p => p.startsWith('/admin')), 'never the backend');
     const again = await (await fetch(`http://127.0.0.1:${port}/offline.json`)).json(); assert.deepStrictEqual(again, m, 'the same while nothing changed');
     const sw = await fetch(`http://127.0.0.1:${port}/sw.js`); assert.strictEqual(sw.status, 200); assert.ok(/javascript/.test(sw.headers.get('content-type')));

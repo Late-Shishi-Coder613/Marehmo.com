@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const store = require('./store');
 const render = require('./render');
 const defaults = require('./defaults');
@@ -45,14 +46,15 @@ let offlineList = null, offlineRev = '';
 function offlineFiles() {
   const r = getRoutes();
   const files = {}, hash = b => crypto.createHash('sha1').update(b).digest('base64').slice(0, 12);
-  for (const p of r.keys()) { const o = page(r, p); files[p] = hash(o.body || ''); }
-  for (const p of ['/style.css', '/app.js', '/tips.js']) files[p] = hash(fs.readFileSync(path.join(ROOT, STATIC[p])));
-  return files;
+  let packed = 0; const add = (p, b) => { files[p] = hash(b); packed += zlib.gzipSync(b).length; };
+  for (const p of r.keys()) add(p, page(r, p).body || '');
+  for (const p of ['/style.css', '/app.js', '/tips.js']) add(p, fs.readFileSync(path.join(ROOT, STATIC[p])));
+  return { files, mb: Math.max(1, Math.round(packed / 1048576)) };
 }
 function offline() {
   getRoutes();
   const v = tableRev + '|' + ['/style.css', '/app.js', '/tips.js'].map(p => fs.statSync(path.join(ROOT, STATIC[p])).mtimeMs).join('/');
-  if (offlineRev !== v) { offlineList = JSON.stringify({ files: offlineFiles() }); offlineRev = v; }
+  if (offlineRev !== v) { offlineList = JSON.stringify(offlineFiles()); offlineRev = v; }
   return offlineList;
 }
 

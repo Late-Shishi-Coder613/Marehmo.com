@@ -136,13 +136,16 @@
     });
     return [el('label', { 'class': 'off-switch' }, [box, el('span', { text: S.offlineLabel })]), out];
   }
+  var sizeOnce = null;
+  function offSize() { if (!sizeOnce) sizeOnce = fetch('/offline.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (m) { return m.mb || 3; }); return sizeOnce; }
+  function offHelp() { var t = el('span', { text: S.offlineHelp.replace('{mb}', '3') + ' ' }); offSize().then(function (mb) { t.textContent = S.offlineHelp.replace('{mb}', mb) + ' '; }, function () { /* keep the guess */ }); return t; }
   function offBar() {
     if (!OFF.can || OFF.on || get('offlineBarNo') || page === 'settings' || $('#offline-bar')) return;
-    fetch('/offline.json', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
-      if (!r.ok || OFF.on) return;
+    offSize().then(function (mb) {
+      if (OFF.on) return;
       var bar = el('div', { id: 'offline-bar', role: 'region', 'aria-label': S.offlineLabel });
       function shut() { if (bar.parentNode) bar.parentNode.removeChild(bar); }
-      bar.appendChild(el('div', { 'class': 'wrap' }, [el('span', { text: S.offlineAsk })].concat(offSwitch(function (on) { if (on) setTimeout(shut, 4000); }), [
+      bar.appendChild(el('div', { 'class': 'wrap' }, [el('span', { text: S.offlineAsk.replace('{mb}', mb) })].concat(offSwitch(function (on) { if (on) setTimeout(shut, 4000); }), [
         el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore }),
         el('button', { type: 'button', 'class': 'linkish off-close', 'aria-label': S.offlineNo, title: S.offlineNo, text: '×', onclick: function () { set('offlineBarNo', true, true); shut(); } })])));
       var top = $('header.top'); document.body.insertBefore(bar, top || document.body.firstChild);
@@ -160,7 +163,7 @@
     var b = $('#keep'); if (b) b.parentNode.removeChild(b);
     privacyStart(); if (page === 'settings' && D) settingsStart();
   }
-  function forget() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); }
+  function forget() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
   function askKeep() {
     if ($('#keep') || refused() || !S.keepAsk) return;
     document.body.appendChild(el('div', { id: 'keep', role: 'region', 'aria-label': S.keepTitle }, [el('div', {}, [el('strong', { text: S.keepTitle }), el('p', {}, [S.keepAsk + ' ', el('a', { href: to('/p/privacy/'), text: S.privacyLink })])]),
@@ -171,12 +174,15 @@
     var box = $('#privacy-tools'); if (!box || !S.keepAsk) return;
     var NAMES = { stars: S.heldLikes, votes: S.heldVotes, answers: S.heldAnswers, saved: S.heldSearches, seen: S.heldSeen, forumAsked: S.heldAsked }, held = Object.keys(store).filter(function (k) { var v = store[k]; return k !== 'keep' && v != null && !(typeof v === 'object' && !Object.keys(v).length); }), other = held.filter(function (k) { return !NAMES[k]; }).length;
     var l = held.filter(function (k) { return NAMES[k]; }).map(function (k) { return NAMES[k] + ': ' + (typeof store[k] === 'number' ? store[k] : Object.keys(store[k]).length); }); if (other) l.push(S.heldSettings + ': ' + other);
+    if (!store.keep) l = [];
+    if (OFF.on) { l.push(S.heldOffline); if (queue().length) l.push(S.heldWaiting + ': ' + queue().length); }
     box.hidden = false; box.textContent = '';
     box.appendChild(el('h2', { text: S.deviceTitle }));
-    box.appendChild(el('p', { role: 'status', text: store.keep ? (l.length ? S.deviceHolds : S.deviceYes) : S.deviceNo }));
-    if (store.keep && l.length) box.appendChild(el('ul', {}, l.map(function (t) { return el('li', { text: t }); })));
+    box.appendChild(el('p', { role: 'status', text: l.length ? S.deviceHolds : store.keep ? S.deviceYes : S.deviceNo }));
+    if (l.length) box.appendChild(el('ul', {}, l.map(function (t) { return el('li', { text: t }); })));
     box.appendChild(el('p', { 'class': 'actions' }, [
-      store.keep ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : el('button', { type: 'button', 'class': 'btn', text: S.keepYes, onclick: function () { keep(true); } }),
+      store.keep || OFF.on ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : null,
+      store.keep ? null : el('button', { type: 'button', 'class': 'btn', text: S.keepYes, onclick: function () { keep(true); } }),
       store.keep && l.length ? el('button', { type: 'button', 'class': 'btn ghost', text: S.saveMine, 'data-tip': S.tipSaveFile, onclick: saveFile }) : null]));
   }
   function saveFile() { var o = Object.assign({}, store), a; delete o.keep; a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })), download: 'settings.json' }); a.click(); }
@@ -878,11 +884,11 @@
       if (!file.files[0]) return;
       file.files[0].text().then(function (t) { var o = JSON.parse(t); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; if (o.saved) o.saved = [].concat(o.saved).filter(function (s) { return s && typeof s.url === 'string' && /^\/(?![\/\\])/.test(s.url); }); delete o.who; o.keep = !!store.keep; store = o; save(); look(); settingsStart(); if (!store.keep) askKeep(); }).catch(function () { window.alert('That is not a settings file.'); });
     } });
-    if (OFF.can) group(S.offlineLabel, [el('p', { 'class': 'muted small' }, [S.offlineHelp + ' ', el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore })])].concat(offSwitch()));
+    if (OFF.can) group(S.offlineLabel, [el('p', { 'class': 'muted small' }, [offHelp(), el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore })])].concat(offSwitch()));
     group('Move or reset', [el('p', { 'class': 'muted small' }, [(store.keep ? S.deviceYes : S.deviceNo) + ' ', store.keep ? null : el('button', { type: 'button', 'class': 'linkish', text: S.keepYes, onclick: function () { keep(true); } }), ' ', el('a', { href: to('/p/privacy/'), text: S.privacyLink })]), el('p', { 'class': 'actions' }, [
       el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipSaveFile, text: 'Save settings to a file', onclick: saveFile }),
       el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipLoadFile, text: 'Load from a file', onclick: function () { file.click(); } }),
-      el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipReset, text: 'Reset everything', onclick: function () { if (window.confirm('Reset all settings, likes and saved searches on this device?')) { forget(); settingsStart(); } } }), file])]);
+      el('button', { type: 'button', 'class': 'btn ghost', 'data-tip': S.tipReset, text: 'Reset everything', onclick: function () { if (window.confirm('Reset all settings, likes and saved searches on this device?' + (OFF.on ? ' This also deletes the copy for using it without internet.' : ''))) { forget(); settingsStart(); } } }), file])]);
   }
 
   /* ---------- Fix or add something ---------- */
@@ -991,7 +997,7 @@
     if (page === 'entry') { var id = current(), seen = arr('seen').filter(function (x) { return x !== id; }); seen.push(id); set('seen', seen.slice(-300), true); }
     if (page === 'browse') browseStart();
     if (page === 'settings') settingsStart();
-    dress(document); privacyStart(); offReady.then(offBar);
+    dress(document); privacyStart(); offReady.then(function (on) { if (on) privacyStart(); offBar(); });
     if (!store.keep && Object.keys(store).some(function (k) { return k !== 'seen' && k !== 'keep'; })) askKeep(); // saved by an older version, before we asked
   }).catch(function (e) { if (window.console) console.error(e); });
 })();
