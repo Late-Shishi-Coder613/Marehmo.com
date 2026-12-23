@@ -155,7 +155,16 @@ class Handler(SimpleHTTPRequestHandler):
     def _ours(self):
         # Only this computer's browser, from this page: blocks other websites from using these buttons.
         host = (self.headers.get("Host") or "").split(":")[0]
-        return host in ("127.0.0.1", "localhost") and (self.headers.get("X-JFM") == "1" or self.path in ("/report", "/like"))
+        if host not in ("127.0.0.1", "localhost"):
+            return False
+        if self.headers.get("X-JFM") == "1":
+            return True
+        # Likes and messages come from the site's own script: JSON, from this page. A form on another website
+        # can't send JSON without asking first, and its Origin would show where it came from.
+        origin = self.headers.get("Origin")
+        same = not origin or (urllib.parse.urlsplit(origin).hostname or "") in ("127.0.0.1", "localhost")
+        json_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() == "application/json"
+        return self.path in ("/report", "/like") and same and json_type
 
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path

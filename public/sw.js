@@ -10,7 +10,8 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin || /^\/(admin(\/|$)|proof$|offline\.json$|sw\.js$)/.test(u.pathname)) return;
+  // cache 'no-store' marks the page script's own refresh of the copy: it must get the real answer or an error, never the old copy.
+  if (r.method !== 'GET' || r.cache === 'no-store' || u.origin !== location.origin || /^\/(admin(\/|$)|proof$|offline\.json$|sw\.js$)/.test(u.pathname)) return;
   e.respondWith(fromNet(r).catch(function () { return fromCopy(r, u); }));
 });
 

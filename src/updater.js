@@ -73,7 +73,7 @@ const steps = {
   },
   // Draws every page of the site and follows every link between them.
   async pages() {
-    const routes = require('./render').routes(store.load()), bad = [], files = new Set(['/style.css', '/app.js', '/tips.js']), lost = new Map();
+    const routes = require('./render').routes(store.load()), bad = [], files = new Set(['/style.css', '/app.js', '/tips.js', '/sw.js', ...require('fs').readdirSync(require('path').join(__dirname, '..', 'public', 'img')).map(f => '/img/' + f)]), lost = new Map();
     let n = 0;
     for (const [p, make] of routes) {
       if (++n % 10 === 0) await net.wait(0);

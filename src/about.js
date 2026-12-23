@@ -77,7 +77,9 @@ async function update(id, siteUrl, aboutUrl, careful) {
       if (!url) return { ok: false, errors: ['No About page was found on the site. Paste its address if it has one.'] };
     }
     const page = await download(url);
-    const html = readme.clean(main(page.html), '', '', { base: page.url, drop: DROP, junk }).slice(0, 400000);
+    const html = readme.clean(main(page.html), '', '', { base: page.url, drop: DROP, junk });
+    // Cutting cleaned HTML could stop in the middle of a tag and break the entry page, so a page this long is not kept at all.
+    if (html.length > 400000) return { ok: false, errors: ['That About page is too long to copy. Link to it instead.'] };
     const size = h => String(h || '').replace(/<[^>]+>/g, '').trim().length;
     if (careful && old.html && size(html) < size(old.html) / 3) return { ok: false, errors: ['The About page suddenly became much shorter, which is often an error page. The copy on this site was kept.'] };
     if (html.replace(/<[^>]+>/g, '').trim().length < 80) return { ok: false, errors: ['That page has almost no text, so it was not kept.'] };

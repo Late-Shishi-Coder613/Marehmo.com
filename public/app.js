@@ -54,6 +54,8 @@
   function post(url, data, again) {
     var body = JSON.stringify(data);
     if (OFF.on && navigator.onLine === false && url !== '/find') return hold(url, data);
+    // The copy for a computer with no internet has its own small server, which needs no puzzle.
+    if (window.JFM_INDEX) return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
     return proof().then(function (tok) {
       warm();
       return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: body });
@@ -74,20 +76,32 @@
   function setQueue(l) { try { if (l.length) localStorage.setItem(OFF_QUEUE, JSON.stringify(l)); else localStorage.removeItem(OFF_QUEUE); } catch (e) { /* storage is off */ } }
   function hold(url, data) { var l = queue(); l.push({ url: url, data: data }); setQueue(l.slice(-100)); return Promise.reject({ queued: true }); }
   var flushing = false;
+  // Sends what was held while offline. Only one tab does it at a time (navigator.locks where there is one).
   function flush() {
-    if (flushing || !OFF.on || navigator.onLine === false) return;
-    var l = queue(); if (!l.length) return;
-    flushing = true;
-    (function next() {
-      var l = queue(); if (!l.length || navigator.onLine === false) { flushing = false; return; }
-      var it = l[0];
-      fetchProofed(it.url, it.data).then(function () { setQueue(queue().slice(1)); next(); }, function () { flushing = false; });
-    })();
+    if (!OFF.on || navigator.onLine === false || !queue().length) return;
+    if (navigator.locks && navigator.locks.request) navigator.locks.request('jfm-waiting', { ifAvailable: true }, function (lock) { return lock ? sendHeld() : null; });
+    else if (!flushing) { flushing = true; sendHeld().then(function () { flushing = false; }); }
   }
-  // Like post(), but never holds anything back: used to send what was held.
-  function fetchProofed(url, data) {
-    return proof().then(function (tok) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: JSON.stringify(data) }); })
-      .then(function (r) { if (r.status === 403) return r.clone().json().then(function (o) { if (o && o.proof) throw 0; return r; }); return r; });
+  function sendHeld() {
+    return new Promise(function (finish) {
+      (function next() {
+        if (!queue().length || navigator.onLine === false) return finish();
+        proof().then(function (tok) {
+          var l = queue(); if (!l.length) return finish();
+          var it = l[0];
+          setQueue(l.slice(1)); // taken off first, so a second tab or the next page can't send it again
+          function back() { setQueue([it].concat(queue())); finish(); }
+          // keepalive: the message still goes out if the visitor opens another page meanwhile.
+          fetch(it.url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: JSON.stringify(it.data) }).then(function (r) {
+            if (r.ok) return next();
+            it.tries = (it.tries || 0) + 1;
+            // The server keeps refusing this one (it no longer exists, say): after three tries, let it go.
+            if (r.status >= 400 && r.status < 500 && r.status !== 429 && it.tries >= 3) return next();
+            back(); // busy or broken right now: keep it for the next time
+          }, back);
+        }, finish);
+      })();
+    });
   }
   // Brings the copy on this device up to date. Only pages that changed are downloaded again.
   function offSync(progress) {

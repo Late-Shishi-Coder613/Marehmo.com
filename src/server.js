@@ -154,7 +154,9 @@ const handler = isPublic => async (req, res) => {
     if (isPublic && /^\/admin(\/|$)/.test(p)) { const nf = page(getRoutes(), '/404.html'); return send(404, nf.type, nf.body); }
     if (p === '/admin') return send(302, 'text/plain', '', { Location: '/admin/' });
     if (p.startsWith('/admin/')) {
-      if (!allowed(req)) return send(401, 'text/plain', 'Password needed', { 'WWW-Authenticate': 'Basic realm="admin"' });
+      // The same limit on wrong passwords for every way in: the Host header alone can't prove a request is local.
+      if (locked()) return send(429, 'text/plain', 'Too many wrong passwords. Try again in 15 minutes.');
+      if (!allowed(req)) { if (req.headers.authorization) missed(); return send(401, 'text/plain', 'Password needed', { 'WWW-Authenticate': 'Basic realm="admin"' }); }
       if (p.startsWith('/admin/api/')) return await api(req, p, send);
     }
     const origin = req.headers.origin, type = req.headers['content-type'] || '';

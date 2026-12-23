@@ -343,3 +343,17 @@ test('a list of every page for the offline copy, and the script that serves it',
     const sw = await fetch(`http://127.0.0.1:${port}/sw.js`); assert.strictEqual(sw.status, 200); assert.ok(/javascript/.test(sw.headers.get('content-type')));
   } finally { c.kill(); }
 });
+
+test('notes brought back from an offline copy skip the visitor limit, visitors do not', () => {
+  const reports = require('../src/reports');
+  for (let i = 0; i < 30; i++) assert.ok(reports.add({ page: '/e/x/', text: 'note ' + i }, { own: true }).ok, 'note ' + i);
+  let refused = 0; for (let i = 0; i < 25; i++) if (!reports.add({ page: '/e/x/', text: 'visitor ' + i }).ok) refused++;
+  assert.ok(refused >= 5, 'visitors still have a limit');
+});
+
+test('a button page for a heading at the very start of the page too', () => {
+  const d = JSON.parse(JSON.stringify(store.load())); d.pages.push({ id: 'ask-first', title: 'T', askEach: true, body: '## First\nA\n\n## Second\nB' });
+  const r = render.routes(d);
+  assert.ok(r.has('/p/ask-first/first/') && r.has('/p/ask-first/second/'));
+  assert.strictEqual((r.get('/p/ask-first/')().body.match(/class="ask-each"/g) || []).length, 2);
+});
