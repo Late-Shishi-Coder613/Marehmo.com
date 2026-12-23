@@ -108,9 +108,9 @@ ${kind === 'contact' || kind === 'way' ? '' : `<p class="love">${esc(S.loveFeedb
 ${reasons.length ? `<label>${esc(S[kind + 'Reason'])}<select name="reason">${reasons.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>` : ''}
 ${kind === 'suggest' ? `<label>${esc(S.suggestIdea)}<input type="text" name="idea" maxlength="150" required dir="auto" autocomplete="off"></label><p class="dupes" role="status"></p><label>${esc(S.suggestLink)}<input type="text" name="link" maxlength="500" dir="ltr" autocomplete="off" inputmode="url"></label>` : ''}
 <label>${esc(S[kind + 'Text'])}<textarea name="text" rows="${{ suggest: 3, contact: 8, way: 8 }[kind] || 4}" maxlength="3000"${kind === 'suggest' ? '' : ' required'} dir="auto"></textarea></label>
-${s.askContact ? `<label>${esc(S.reportContact)}<input type="text" name="contact" maxlength="200" autocomplete="off"></label>` : ''}
+${kind === 'way' ? `<label>${esc(S.wayContact)}<input type="email" name="contact" maxlength="200" autocomplete="email" dir="ltr"></label>` : s.askContact ? `<label>${esc(S.reportContact)}<input type="text" name="contact" maxlength="200" autocomplete="off"></label>` : ''}
 <label class="trap" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<p class="muted small">${esc(S.contextNote)} ${esc(S.privateNote)} ${s.askContact ? esc(S.contactUse) : esc(S.noReply)} <a href="/p/privacy/">${esc(S.privacyLink)}</a></p>
+<p class="muted small">${esc(S.contextNote)} ${kind === 'way' ? esc(S.wayPrivate) : `${esc(S.privateNote)} ${s.askContact ? esc(S.contactUse) : esc(S.noReply)}`} <a href="/p/privacy/">${esc(S.privacyLink)}</a></p>
 <button class="btn">${esc(S[kind + 'Send'])}</button><p class="report-status" role="status"></p></form>`;
 }
 // The button for fixing or adding to a page. It opens in place, so it also works without JavaScript.

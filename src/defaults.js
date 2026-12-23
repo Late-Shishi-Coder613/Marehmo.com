@@ -129,6 +129,9 @@ const strings = {
   wayIntro: 'Thank you! Below is the part you said you can help with. Tell us how you would do it. It has to be fully legal, here in the UK too.',
   wayText: 'How would you do it?',
   waySend: 'Send it',
+  wayContact: 'Your email address (optional)',
+  wayBadEmail: 'That email address doesn’t look right. Check it, or leave the box empty.',
+  wayPrivate: 'Leave anything private out of your message. Your email address is optional, and we use it only to answer you about this.',
   wayThanks: 'Got it, thank you. We read every one and will look into it properly.',
   keepTitle: 'Remember this on your device?',
   keepAsk: 'Your settings and likes stay in this browser and nowhere else. If you say no the site still works, but they are lost when you refresh or go to another page.',
@@ -343,18 +346,19 @@ If you say no, the site remembers only that you said no, until you close the bro
 
 - **Likes, votes and filter answers** are only totals, like “12 people liked this”. We don’t keep anything about who pressed the button, so we can’t tell which one was yours.
 - **Messages you send us** are kept so that we can read them and fix or add things. With a message we get the page you were on, the button you pressed and what you had searched for. Messages are deleted 30 days after we have dealt with them, and after 180 days at the latest.
+- **Your email address**, only if you give it on a “Help us find a way” page. It is optional. We use it only to answer you about your idea, and it is deleted together with your message. Our answer goes through our email provider, Zoho.
 
-Please don’t put names, phone numbers or anything else private in a message, yours or anybody else’s.
+Apart from that optional box, please don’t put names, phone numbers or anything else private in a message, yours or anybody else’s.
 
 ## What we don’t keep
 
-- Your IP address, which is the number that identifies your internet connection. Our own program doesn’t look at it or save it.
+- Your IP address. Our own program doesn’t look at it or save it.
 - What you search for. Searches are worked out in your browser and on our own computer, and then they are gone.
 - Which pages you read.
 
 ## Cloudflare
 
-The site reaches you through a company called Cloudflare, which protects it from attacks. Like any company that carries internet traffic, it sees your IP address and what you open, and it may handle that outside the UK. You can read [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/).
+The site reaches you through Cloudflare, which protects it from attacks. Like any company that carries internet traffic, it sees your IP address and what you open, and it may handle that outside the UK. You can read [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 When you follow a link to another website, that website has its own rules.
 

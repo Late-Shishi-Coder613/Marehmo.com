@@ -171,7 +171,8 @@ const handler = isPublic => async (req, res) => {
       if (+req.headers['content-length'] > 30000) return send(413, 'text/plain', 'Too long');
       const raw = await body(req, 30000), asJson = type.startsWith('application/json');
       let b; try { b = asJson ? JSON.parse(raw) : Object.fromEntries(new URLSearchParams(raw)); } catch { b = null; }
-      if (b && typeof b === 'object' && !store.load().settings.askContact) delete b.contact;
+      if (b && typeof b === 'object' && !store.load().settings.askContact && b.kind !== 'way') delete b.contact;
+      if (b && typeof b === 'object' && b.kind === 'way' && b.contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.contact).trim())) return asJson ? send(400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, errors: [defaults.strings.wayBadEmail] })) : send(400, 'text/plain; charset=utf-8', defaults.strings.wayBadEmail);
       const r = b && typeof b === 'object' ? reports.add(b) : { ok: false, errors: ['That was not readable.'] };
       if (asJson) return send(r.ok ? 200 : 400, 'application/json; charset=utf-8', JSON.stringify(r));
       return send(r.ok ? 200 : 400, 'text/plain; charset=utf-8', r.ok ? (b.kind === 'suggest' ? defaults.strings.suggestThanks : b.kind === 'contact' ? defaults.strings.contactThanks : b.kind === 'way' ? defaults.strings.wayThanks : defaults.strings.reportThanks) : r.errors.join(' '));

@@ -170,6 +170,8 @@ test('a page can have a button under each heading', () => {
   assert.ok(h.includes('href="/p/ask-test/one-thing/"') && h.includes('href="/p/ask-test/two/"') && h.indexOf('ask-each') > h.indexOf('Two') === false);
   const w = render.routes(d).get('/p/ask-test/one-thing/')().body;
   assert.strictEqual((w.match(/<form[^>]*class="feedback/g) || []).length, 1, 'only its own form');
+  assert.ok(w.includes('name="contact"') && !h.includes('name="contact"'), 'a box to reach them, on this page only');
+  assert.ok(w.includes('type="email" name="contact"'), 'email only');
   assert.ok(w.includes('One &quot;thing&quot;') && w.includes('>Text</p>') && !w.includes('More') && w.includes('name="kind" value="way"') && w.includes('name="title" value="One &quot;thing&quot;"'), 'its own page knows which part it is about');
   const p = render.routes(d).get('/p/find-a-way/'); assert.ok(p && /Help us find a way/.test(p().body));
 });
