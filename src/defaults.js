@@ -129,7 +129,7 @@ const strings = {
   offlineAsk: 'Use this site without internet too?',
   offlineMore: 'How it works',
   offlineNo: 'No thanks, don’t ask again',
-  offlineHelp: 'Keeps a copy of the whole site on this device, about 2 MB, and updates it whenever you’re back online.',
+  offlineHelp: 'Keeps a copy of the whole site on this device, about 3 MB, and updates it whenever you’re back online.',
   offlineSaving: 'Saving pages on this device: {n} of {t}',
   offlineDone: 'Done. The site now works without internet on this device.',
   offlineRemoved: 'Turned off. The copy on this device is deleted.',
@@ -350,7 +350,7 @@ A few things we would like to do aren’t allowed the way we would want them. Th
 
 ## Using it without internet
 
-Turn on “Works without internet”, in the bar at the top or on the Settings page. Your browser then keeps a copy of the whole site on this device, about 2 MB. When there’s no internet, or it’s very slow, pages open from that copy and search still works (only the AI part of search needs the internet). Every time you’re back online it quietly fetches whatever changed, so the copy stays up to date.
+Turn on “Works without internet”, in the bar at the top or on the Settings page. Your browser then keeps a copy of the whole site on this device, about 3 MB. When there’s no internet, or it’s very slow, pages open from that copy and search still works (only the AI part of search needs the internet). Every time you’re back online it quietly fetches whatever changed, so the copy stays up to date.
 
 Likes, filter answers and messages you send while offline wait on the device and go out as soon as you’re back online.
 
