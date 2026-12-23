@@ -275,7 +275,7 @@ const categories = [
 ];
 
 const home = [
-  { id: 'hero', type: 'search', title: 'Somebody already made that.', text: 'Software and websites for bochurim, found by bochurim.' },
+  { id: 'hero', type: 'search', title: 'Someone already made that.', text: 'Software and websites for bochurim, found by bochurim.' },
   { id: 'teaser', type: 'teaser', title: 'Try', terms: 'zmanim on a keypad phone\nsend a file without email\ntyped in the wrong language\nnikud\nblock apps on android\nsiddur offline\nphoto of a sefer to text\ndownload shiurim\nkosher phone ROM' },
   { id: 'tour', type: 'tour', title: 'How the site works', parts: [
     { show: 'search', title: 'Ask it like you’d ask a friend.', text: 'You don’t have to know what the program is called. Say what you’re trying to do, in English, עברית or Yiddish.', questions: 'I typed a whole page in the wrong language\nhow do I get a file onto a computer with a filter\nturn a photo of a sefer into words I can edit' },
@@ -284,7 +284,7 @@ const home = [
     { show: 'settings', title: 'Set it up the way you like it.', text: 'These are real settings, so try one. No account needed, they’re saved on your device.' } ] },
   { id: 'yours', type: 'invite', title: 'This is your website.', text: 'Tell us what belongs on it',
     intro: 'Nobody can find all of this alone. What goes on the list and how the site works is decided by the people who use it, and that includes you. You don’t need an account.',
-    items: 'Add something | A program, an app or a website that helped you. Especially one you made yourself.\nFix something | If anything is wrong, missing or out of date, every program’s page has a button for it.\nChange the site | Ask for a feature, or vote for the ones other people asked for.\nAsk for something | Looked for it and it isn’t here? Say so. Somebody may know of one, or want to build it.' }
+    items: 'Add something | A program, an app or a website that helped you. Especially one you made yourself.\nFix something | If anything is wrong, missing or out of date, every program’s page has a button for it.\nChange the site | Ask for a feature, or vote for the ones other people asked for.\nAsk for something | Looked for it and it isn’t here? Say so. Someone may know of one, or want to build it.' }
 ];
 
 const explore = [
@@ -396,7 +396,7 @@ module.exports = { strings, statuses, fields, categories, home, explore, pages,
     name: 'MarehMo.com', tagline: 'Software and websites for bochurim', lang: 'en', dir: 'ltr',
     accentLight: '#0b6472', accentDark: '#63c7d4', radius: 6, font: 'system',
     footer: 'We link to official sites only. Check a program yourself before you rely on it.',
-    reportReasons: 'Something is wrong or outdated\nSomething is missing\nA tip from using it\nThe link does not work\nThere is a JTech Forums topic about it\nIt could damage a device or lose data\nIt does not belong here\nSomething else', suggestReasons: 'A program or website to list\nSomething the site should do\nA filter or category\nSomething I need and can’t find\nSomething that annoys me', reportEmail: '',
+    reportReasons: 'Something is wrong or outdated\nSomething is missing\nA tip from using it\nThe link does not work\nThere is a JTech Forums topic about it\nIt could damage a device or lose data\nIt does not belong here\nSomething else', suggestReasons: 'A program or website to list\nSomething the site should do\nA filter or category\nSomething I need and can’t find\nSomething that annoys me\nSomething else', reportEmail: '',
     deviceField: 'platforms', languageField: 'languages', webFilterField: 'webfilters', sourceField: 'from', filterMin: 5, filterAgree: 80, helpColor: '#f5b83d', homeColors: '#0b6472, #17547c, #7d3f45, #2c2a54, #0f1a33', customCss: ''
   },
   visitorDefaults: { theme: 'system', density: 'comfortable', size: 'normal', view: 'list', sort: 'name', showPaid: false, showOdds: false, newTab: false, hideBlocked: false, smart: true },
