@@ -42,3 +42,4 @@
 .answer .btn.no{background:var(--bad);border-color:var(--bad);color:var(--surface)}
 .codeform{display:flex;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 1rem}.codeform input{width:11rem;font-size:1.3rem;letter-spacing:.15em;background:var(--surface);border:1px solid var(--field);border-radius:var(--radius);padding:.4rem .7rem}.beamcode{font-size:2rem;font-weight:800;letter-spacing:.15em;user-select:all}
 .where{margin:.4rem 0 .9rem;font-size:.92rem}.where div{display:flex;gap:.6rem}.where dt{min-width:7rem;color:var(--muted)}.where dd{margin:0;overflow-wrap:anywhere}
+#tabs .beta-switch{margin:0 .6rem .8rem;font-size:.85rem;padding:.3rem .7rem}#tabs .beta-switch[aria-pressed=true]{background:var(--help);color:var(--on-help);border-color:var(--help)}

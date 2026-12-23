@@ -311,3 +311,4 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .ask-each{margin:.4rem 0 1.6rem}
 .way-about{margin:1rem 0 1.6rem;color:inherit}
 .way-about h2{margin-top:.6rem}
+.beta-tag{display:inline-block;margin-inline-start:.45rem;padding:.05rem .4rem;border-radius:.35rem;background:var(--help);color:var(--on-help);font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:.2em;line-height:1.3}

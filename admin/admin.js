@@ -309,7 +309,7 @@
     const s = doc.settings;
     const of = t => [['', 'None']].concat(doc.fields.filter(f => f.type === t).map(f => [f.id, f.label]));
     show(heading('Name and look', 'Save to see the change on the site.'),
-      box('Name', text(s, 'name', 'Site name'), text(s, 'tagline', 'Tagline', 'Shown in browser tabs and search engines.'), text(s, 'footer', 'Footer text')),
+      box('Name', text(s, 'name', 'Site name'), text(s, 'tagline', 'Tagline', 'Shown in browser tabs and search engines.'), text(s, 'footer', 'Footer text'), check(s, 'siteBeta', 'Show a Beta tag next to the name', 'A small yellow tag in the top corner of every page. Turn it off when the site is out of testing.')),
       box('Colors and shape', el('div', { class: 'two' }, text(s, 'accentLight', 'Main color, light mode', '', { attrs: { type: 'color' } }), text(s, 'accentDark', 'Main color, dark mode', '', { attrs: { type: 'color' } }), text(s, 'helpColor', '“Suggest” and “Fix or add” buttons', '', { attrs: { type: 'color', value: s.helpColor || '#f5b83d' } }), text(s, 'homeColors', 'Home page background', 'The colors it goes through from top to bottom, with commas between them. Dark ones keep the text readable.', { attrs: { dir: 'ltr' } }), text(s, 'radius', 'Corner roundness', '0 is square, 24 is very round', { number: true, attrs: { type: 'number', min: 0, max: 24 } }), select(s, 'font', 'Font', [['system', 'Clean'], ['serif', 'Book style'], ['mono', 'Typewriter']]))),
       box('Language', el('div', { class: 'two' }, text(s, 'lang', 'Language code', 'en, he or yi'), select(s, 'dir', 'Direction', [['ltr', 'Left to right'], ['rtl', 'Right to left']]))),
       box('What visitor settings connect to', el('div', { class: 'two' }, select(s, 'deviceField', '“Your devices” uses', of('multi')), select(s, 'languageField', '“Your languages” uses', of('multi')), select(s, 'webFilterField', '“Your web filter” uses', of('matrix')), select(s, 'sourceField', '“Who it comes from” uses', of('multi')))),
@@ -502,9 +502,18 @@
 
   const TABS = [['entries', 'Entries', id => id ? entry(id) : entries()], ['categories', 'Categories', categories], ['fields', 'Details and filters', fields], null, ['home', 'Homepage', home], ['explore', 'Explore page', explore], ['pages', 'Pages', pages], ['menu', 'Menu', menu], ['look', 'Name and look', look], ['wording', 'Wording', wording], null, ['visitor', 'Visitor defaults', visitor], ['words', 'Search words', words], null, ['reports', 'Messages from visitors', reports], ['ideas', 'Ideas board', ideasTab], ['update', 'Update everything', updateTab], ['history', 'History', versions], ['files', 'Export and backup', files]];
   if (META.copy) TABS.splice(0, 0, ['copy', 'Updates for this copy', copyTab], null);
+  // One click puts the yellow Beta tag next to the site name on, or takes it off. With no other changes waiting, it saves at once.
+  function betaButton() {
+    const on = !!doc.settings.siteBeta;
+    return el('button', { type: 'button', class: 'btn ghost beta-switch', 'aria-pressed': String(on), onclick: async () => {
+      const others = isDirty(); doc.settings.siteBeta = !on;
+      if (others) { dirty(); tabs(); } else await save();
+      if (location.hash.slice(1).split('/')[0] === 'look') go();
+    } }, on ? 'Beta tag: on. Turn off' : 'Beta tag: off. Turn on');
+  }
   function tabs() {
     const cur = location.hash.slice(1).split('/')[0] || 'entries';
-    $('#tabs').replaceChildren(el('span', { class: 'brand' }, doc.settings.name), ...TABS.map(t => t ? el('a', { href: '#' + t[0], 'aria-current': t[0] === cur ? 'page' : null }, t[1], t[0] === 'reports' && open ? ` (${open})` : '') : el('div', { class: 'sep' })), el('div', { class: 'sep' }), el('a', { href: '/', target: '_blank' }, 'Open the site'));
+    $('#tabs').replaceChildren(el('span', { class: 'brand' }, doc.settings.name), betaButton(), ...TABS.map(t => t ? el('a', { href: '#' + t[0], 'aria-current': t[0] === cur ? 'page' : null }, t[1], t[0] === 'reports' && open ? ` (${open})` : '') : el('div', { class: 'sep' })), el('div', { class: 'sep' }), el('a', { href: '/', target: '_blank' }, 'Open the site'));
   }
   function go() { const [t, ...r] = location.hash.slice(1).split('/'); const tab = TABS.find(x => x && x[0] === t) || TABS.find(x => x && x[0] === 'entries'); tabs(); tab[2](r.join('/')); scrollTo(0, 0); }
   addEventListener('hashchange', go);

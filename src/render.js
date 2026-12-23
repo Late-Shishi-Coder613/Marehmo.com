@@ -140,7 +140,7 @@ function page(c, o) {
 <body data-page="${esc(o.kind)}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="/">${esc(s.name)}</a>
+<a class="brand" href="/">${esc(s.name)}${s.siteBeta ? `<span class="beta-tag" title="${esc(c.S.betaTip)}">${esc(c.S.betaTag)}</span>` : ''}</a>
 ${o.kind === 'home' || o.kind === 'browse' || o.kind === 'suggest' ? '<span class="grow"></span>' : `<form class="mini-search" action="/browse/" role="search"><input type="search" name="q" aria-label="${esc(c.S.search)}" placeholder="${esc(c.S.search)}"></form>`}
 <nav>${c.doc.menu.filter(m => isLink(m.url) && !m.bottom).map(m => link(m.url, m.label)).join('')}<a class="help" href="/suggest/"${here === '/suggest/' ? ' aria-current="page"' : ''}>${esc(c.S.suggest)}</a>${link('/settings/', c.S.settings).replace('<a ', '<a class="to-settings" ').replace(/>([^<]*)<\/a>/, (_, t) => `><span>${t}</span>${icon('gear')}</a>`)}<a class="dice" href="/explore/" data-surprise aria-label="${esc(c.S.surpriseMe)}">${icon('dice')}</a></nav>
 </div></header>

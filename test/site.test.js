@@ -324,3 +324,9 @@ test('likes, answers, messages and AI search need a solved puzzle', async () => 
   const old = proof.seed(Date.now() - 11 * 60e3).seed; assert.ok(!proof.check(proof.solve(old)), 'nor an old one');
   const [t, , n] = tok.split('.'); assert.ok(!proof.check(`${t}.0000000000000000.${n}`), 'nor a made-up seed');
 });
+
+test('a Beta tag next to the name, only when switched on', () => {
+  const d = JSON.parse(JSON.stringify(store.load()));
+  d.settings.siteBeta = false; assert.ok(!render.routes(d).get('/browse/')().body.includes('beta-tag'));
+  d.settings.siteBeta = true; assert.ok(/class="brand"[^>]*>[^<]*<span class="beta-tag"[^>]*>Beta<\/span><\/a>/.test(render.routes(d).get('/browse/')().body));
+});

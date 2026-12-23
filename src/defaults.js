@@ -124,6 +124,8 @@ const strings = {
   contactUse: 'If you tell us how to reach you, we use it only to answer you.',
   privacyLink: 'Your privacy',
   privacyEmail: 'You can also email us:',
+  betaTag: 'Beta',
+  betaTip: 'The site is new and still being tested. Tell us what goes wrong.',
   askEach: 'I have a way to do this',
   wayTitle: 'You have a way to do this',
   wayIntro: 'Thank you! Below is the part you said you can help with. Tell us how you would do it. It has to be fully legal, here in the UK too.',
