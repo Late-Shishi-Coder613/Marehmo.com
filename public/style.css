@@ -309,3 +309,5 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 @media (max-width:20em){.hero h1{font-size:2.1rem}.last .invite h2{font-size:2.1rem}}
 
 .ask-each{margin:.4rem 0 1.6rem}
+.way-about{margin:1rem 0 1.6rem;color:inherit}
+.way-about h2{margin-top:.6rem}

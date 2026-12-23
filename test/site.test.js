@@ -167,7 +167,10 @@ test('a page can have a button under each heading', () => {
   const d = JSON.parse(JSON.stringify(store.load())); d.pages.push({ id: 'ask-test', title: 'T', askEach: true, body: 'Intro\n\n## One "thing"\nText\n\n## Two\nMore' });
   const h = render.routes(d).get('/p/ask-test/')().body;
   assert.strictEqual((h.match(/class="ask-each"/g) || []).length, 2);
-  assert.ok(h.includes('data-about="One &quot;thing&quot;"') && h.includes('data-about="Two"') && h.indexOf('ask-each') > h.indexOf('Two') === false);
+  assert.ok(h.includes('href="/p/ask-test/one-thing/"') && h.includes('href="/p/ask-test/two/"') && h.indexOf('ask-each') > h.indexOf('Two') === false);
+  const w = render.routes(d).get('/p/ask-test/one-thing/')().body;
+  assert.strictEqual((w.match(/<form[^>]*class="feedback/g) || []).length, 1, 'only its own form');
+  assert.ok(w.includes('One &quot;thing&quot;') && w.includes('>Text</p>') && !w.includes('More') && w.includes('name="kind" value="way"') && w.includes('name="title" value="One &quot;thing&quot;"'), 'its own page knows which part it is about');
   const p = render.routes(d).get('/p/find-a-way/'); assert.ok(p && /Help us find a way/.test(p().body));
 });
 
@@ -188,7 +191,8 @@ test('the AI search only ever adds to the normal search', async () => {
   await new Promise(r => fake.listen(0, '127.0.0.1', r));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-')), servers = [];
   const start = async (port, env) => { const c = spawn(process.execPath, [path.join(__dirname, '../src/server.js')], { env: { ...process.env, PORT: port, PUBLIC_PORT: '', HOST: '127.0.0.1', DATA_DIR: dir, AI_URL: '', ...env }, stdio: 'ignore' }); servers.push(c); for (let i = 0; i < 100; i++) { try { await fetch(`http://127.0.0.1:${port}/index.json`); return; } catch { await new Promise(r => setTimeout(r, 50)); } } throw new Error('did not start'); };
-  const post = (port, q, h) => fetch(`http://127.0.0.1:${port}/find`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ q }) });
+  const solved = async port => require('../src/proof').solve((await (await fetch(`http://127.0.0.1:${port}/proof`)).json()).seed);
+  const post = async (port, q, h) => fetch(`http://127.0.0.1:${port}/find`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': await solved(port), ...h }, body: JSON.stringify({ q }) });
   try {
     await Promise.all([start(4871, { AI_URL: 'http://127.0.0.1:' + fake.address().port }), start(4872)]);
     assert.strictEqual((await post(4872, 'hello')).status, 405, 'a copy without AI says so');
@@ -308,4 +312,13 @@ test('the admin from outside needs a real Cloudflare Access login and the passwo
   } finally { c.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
   const bad = spawn(process.execPath, [path.join(__dirname, '../src/server.js')], { env: { ...process.env, PORT: 4874, PUBLIC_PORT: '', HOST: '127.0.0.1', DATA_DIR: dir, ADMIN_HOST: 'secret.example.com' }, stdio: 'ignore' });
   assert.strictEqual(await new Promise(r => bad.on('exit', r)), 1, 'refuses to start with the admin address but no Access settings');
+});
+
+test('likes, answers, messages and AI search need a solved puzzle', async () => {
+  const proof = require('../src/proof'), s = proof.seed().seed, tok = proof.solve(s);
+  assert.ok(proof.check(tok), 'a solved puzzle works');
+  assert.ok(!proof.check(tok), 'but only once');
+  assert.ok(!proof.check(s + '.zz'), 'a wrong answer does not');
+  const old = proof.seed(Date.now() - 11 * 60e3).seed; assert.ok(!proof.check(proof.solve(old)), 'nor an old one');
+  const [t, , n] = tok.split('.'); assert.ok(!proof.check(`${t}.0000000000000000.${n}`), 'nor a made-up seed');
 });

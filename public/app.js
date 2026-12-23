@@ -9,6 +9,59 @@
   function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function get(k) { return store[k] !== undefined ? store[k] : defaults[k]; }
   function arr(k) { return Array.isArray(store[k]) ? store[k] : []; }
+  // Likes, answers, messages and AI search carry a solved puzzle (see src/proof.js on the server). A person never notices;
+  // someone sending thousands has to spend real computer time on each one. It says nothing about who anyone is.
+  var SHA_K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  // The first 32 bits of SHA-256, for a short plain-ASCII text (under 56 letters, so one block).
+  function sha0(t) {
+    var w = [], i, n = t.length, a, b;
+    for (i = 0; i < 16; i++) w[i] = 0;
+    for (i = 0; i < n; i++) w[i >> 2] |= t.charCodeAt(i) << (24 - (i % 4) * 8);
+    w[n >> 2] |= 0x80 << (24 - (n % 4) * 8); w[15] = n * 8;
+    for (i = 16; i < 64; i++) {
+      a = w[i - 15]; b = w[i - 2];
+      w[i] = (w[i - 16] + (((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3)) + w[i - 7] + (((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10))) | 0;
+    }
+    var A = 0x6a09e667, B = 0xbb67ae85, C = 0x3c6ef372, H4 = 0xa54ff53a, E = 0x510e527f, F = 0x9b05688c, G = 0x1f83d9ab, H = 0x5be0cd19, t1, t2;
+    for (i = 0; i < 64; i++) {
+      t1 = (H + (((E >>> 6) | (E << 26)) ^ ((E >>> 11) | (E << 21)) ^ ((E >>> 25) | (E << 7))) + ((E & F) ^ (~E & G)) + SHA_K[i] + w[i]) | 0;
+      t2 = ((((A >>> 2) | (A << 30)) ^ ((A >>> 13) | (A << 19)) ^ ((A >>> 22) | (A << 10))) + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+      H = G; G = F; F = E; E = (H4 + t1) | 0; H4 = C; C = B; B = A; A = (t1 + t2) | 0;
+    }
+    return (A + 0x6a09e667) >>> 0;
+  }
+  var proofs = [], mining = null;
+  // Solves one puzzle in small steps, so the page never freezes, and keeps the answer for the next send.
+  function mine() {
+    if (mining) return mining;
+    mining = fetch('/proof').then(function (r) { return r.json(); }).then(function (o) {
+      return new Promise(function (done) {
+        var pre = o.seed + '.', shift = 32 - o.bits, n = 0;
+        (function run() {
+          var end = Date.now() + 25;
+          while (Date.now() < end) for (var j = 0; j < 300; j++, n++) if (sha0(pre + n.toString(36)) >>> shift === 0) return done(pre + n.toString(36));
+          setTimeout(run, 0);
+        })();
+      });
+    }).then(function (tok) { proofs.push({ v: tok, t: Date.now() }); mining = null; }, function (e) { mining = null; throw e; });
+    return mining;
+  }
+  function proof() {
+    proofs = proofs.filter(function (p) { return Date.now() - p.t < 8 * 60e3; });
+    return proofs.length ? Promise.resolve(proofs.shift().v) : mine().then(proof);
+  }
+  function warm() { if (!proofs.length && !mining && window.fetch && window.Promise && location.protocol !== 'file:') mine()['catch'](function () { /* tried again when needed */ }); }
+  function post(url, data, again) {
+    var body = JSON.stringify(data);
+    return proof().then(function (tok) {
+      warm();
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: body });
+    }).then(function (r) {
+      if (r.status !== 403 || again) return r;
+      return r.clone().json().then(function (o) { return o && o.proof ? post(url, data, true) : r; }, function () { return r; });
+    });
+  }
+  document.addEventListener('focusin', function (ev) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) warm(); });
   // Nothing is kept on the device until the visitor says yes. Until then, and after a no, choices last only while the page is open.
   var NO = 'jfm:no';
   delete store.who; // a code older versions made up for each browser
@@ -309,7 +362,7 @@
     N[t] = Math.max(0, (N[t] || 0) + (on ? 1 : -1));
     dress(document);
     if (location.protocol === 'file:') return;
-    fetch('/like', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: t, on: on }) })
+    post('/like', { target: t, on: on })
       .then(function (r) { return r.json(); }).then(function (r) { if (r.ok) { N[t] = r.n; dress(document); } }).catch(function () { /* still saved on this device */ });
   }
   // On a phone there is no hovering, so the same thing is said in a question before JTech Forums opens. At most 3 times, if we may remember it.
@@ -329,7 +382,7 @@
     function mark(v) { all = Object.assign({}, get('answers')); if (v) all[key] = v; else delete all[key]; set('answers', all); }
     function step(x, d) { if (x) N[t + x] = Math.max(0, (N[t + x] || 0) + d); }
     mark(now); step(was, -1); step(now, 1); dress(document);
-    fetch('/works', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entry: id, filter: k, say: now, was: was }) })
+    post('/works', { entry: id, filter: k, say: now, was: was })
       .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw r; N[t + 'y'] = r.y; N[t + 'n'] = r.n; dress(document); })
       .catch(function (r) { mark(was); step(now, -1); step(was, 1); dress(document); $('.fv-st', li).textContent = r && r.errors ? r.errors[0] : S.notSaved; });
   }
@@ -640,7 +693,7 @@
       if (aiOff || !get('smart') || ai.q === text || !wantsAi(text, Q) || !window.fetch) return;
       aiTimer = setTimeout(function () {
         ai = { q: text, hits: null };
-        fetch('/find', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text.slice(0, 200) }) }).then(function (r) {
+        post('/find', { q: text.slice(0, 200) }).then(function (r) {
           if (r.status === 404 || r.status === 405) aiOff = true; // this copy of the site has no AI search
           return r.ok ? r.json() : null;
         }).then(function (o) { if (o && o.hits && ai.q === text && st.q === text) { ai.hits = o.hits; draw(); } })['catch'](function () { /* keep the word results */ });
@@ -759,6 +812,7 @@
     }
   });
   function context(data) {
+    if (data.kind === 'way') return;
     if (data.kind !== 'report') { if (came) { data.button = came.button; data.from = came.from; data.fromTitle = came.fromTitle; } }
     else { data.button = '“' + ($('#report>summary') || { textContent: S.report || '' }).textContent + '”, ' + helpFrom; data.view = location.search; }
   }
@@ -788,7 +842,7 @@
       if (mail) out.appendChild(el('a', { 'class': 'mail', href: 'mailto:' + mail + '?subject=' + encodeURIComponent('Mistake: ' + data.title) + '&body=' + encodeURIComponent(t), text: mail }));
     }
     if (location.protocol === 'file:') return manual();
-    fetch('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function (r) {
+    post('/report', data).then(function (r) {
       if (!/json/.test(r.headers.get('content-type') || '')) throw 0;
       return r.json();
     }).then(function (r) { if (r.ok) { rf.reset(); say(rf.getAttribute('data-thanks')); } else say(r.errors.join(' ')); }).catch(manual);

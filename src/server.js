@@ -17,6 +17,7 @@ const updater = require('./updater');
 const meaning = require('./meaning');
 const copy = require('./copy');
 const access = require('./access');
+const proof = require('./proof');
 
 const PORT = +process.env.PORT || 4613;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -33,6 +34,10 @@ const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8' };
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" };
+
+// Messages sent without JavaScript: at most NO_PROOF a minute, for everybody together.
+const NO_PROOF = 5; let noProof = [];
+const noProofBusy = () => { const now = Date.now(); noProof = noProof.filter(t => now - t < 60e3); if (noProof.length >= NO_PROOF) return true; noProof.push(now); return false; };
 
 let table = null, tableRev = '';
 const getRoutes = () => { const d = store.load(), v = [d.rev, readmes.version(), abouts.version(), links.version(), ideas.version()].join('/'); if (tableRev !== v) { table = render.routes(d); tableRev = v; made.clear(); } return table; };
@@ -116,7 +121,7 @@ async function api(req, p, send) {
 }
 
 const handler = isPublic => async (req, res) => {
-  const send = (code, type, b, extra) => { res.writeHead(code, { ...HEADERS, ...(isPublic ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}), 'Content-Type': type, ...extra }); res.end(req.method === 'HEAD' ? undefined : b); };
+  const send = (code, type, b, extra) => { res.writeHead(code, { ...HEADERS, ...(isPublic ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }), 'Content-Type': type, ...extra }); res.end(req.method === 'HEAD' ? undefined : b); };
   try {
     if (!isPublic && !goodHost(req)) return send(403, 'text/plain', 'Open this at http://localhost:' + PORT);
     if (!isPublic && outside(req)) {
@@ -126,7 +131,7 @@ const handler = isPublic => async (req, res) => {
     }
     let p;
     try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return send(400, 'text/plain', 'Bad address'); }
-    if (isPublic && p === '/robots.txt') return send(200, 'text/plain', 'User-agent: *\nDisallow: /\n');
+    if (isPublic && p === '/robots.txt') return send(200, 'text/plain', 'User-agent: *\nAllow: /\n');
     if (isPublic && /^\/admin(\/|$)/.test(p)) { const nf = page(getRoutes(), '/404.html'); return send(404, nf.type, nf.body); }
     if (p === '/admin') return send(302, 'text/plain', '', { Location: '/admin/' });
     if (p.startsWith('/admin/')) {
@@ -135,6 +140,14 @@ const handler = isPublic => async (req, res) => {
     }
     const origin = req.headers.origin, type = req.headers['content-type'] || '';
     if (req.method === 'POST' && origin && origin !== 'null' && origin.replace(/^https?:\/\//, '') !== req.headers.host) return send(403, 'text/plain', 'Request refused');
+    if (p === '/proof') return send(200, 'application/json; charset=utf-8', JSON.stringify(proof.seed()));
+    // Likes, answers, messages and AI search need a solved puzzle (see proof.js). A message sent without JavaScript
+    // has none, so those share a small limit of their own.
+    if (req.method === 'POST' && (['/like', '/works', '/report'].includes(p) || (p === '/find' && meaning.on)) && !proof.check(req.headers['x-proof'])) {
+      const plainForm = p === '/report' && !type.startsWith('application/json');
+      if (!plainForm) return send(403, 'application/json; charset=utf-8', JSON.stringify({ ok: false, proof: true, errors: ['Please try again.'] }));
+      if (noProofBusy()) return send(429, 'text/plain; charset=utf-8', 'Too many messages right now. Please try again in a few minutes.');
+    }
     if (p === '/counts.json') return send(200, 'application/json; charset=utf-8', JSON.stringify(likes.counts()));
     if (p === '/like' && req.method === 'POST' && type.startsWith('application/json')) {
       let b; try { b = JSON.parse(await body(req, 1000)); } catch { b = null; }
@@ -161,7 +174,7 @@ const handler = isPublic => async (req, res) => {
       if (b && typeof b === 'object' && !store.load().settings.askContact) delete b.contact;
       const r = b && typeof b === 'object' ? reports.add(b) : { ok: false, errors: ['That was not readable.'] };
       if (asJson) return send(r.ok ? 200 : 400, 'application/json; charset=utf-8', JSON.stringify(r));
-      return send(r.ok ? 200 : 400, 'text/plain; charset=utf-8', r.ok ? (b.kind === 'suggest' ? defaults.strings.suggestThanks : b.kind === 'contact' ? defaults.strings.contactThanks : defaults.strings.reportThanks) : r.errors.join(' '));
+      return send(r.ok ? 200 : 400, 'text/plain; charset=utf-8', r.ok ? (b.kind === 'suggest' ? defaults.strings.suggestThanks : b.kind === 'contact' ? defaults.strings.contactThanks : b.kind === 'way' ? defaults.strings.wayThanks : defaults.strings.reportThanks) : r.errors.join(' '));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'Not allowed');
     if (Object.hasOwn(STATIC, p)) return send(200, TYPES[path.extname(STATIC[p])], fs.readFileSync(path.join(ROOT, STATIC[p])));
