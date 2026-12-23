@@ -357,3 +357,12 @@ test('a button page for a heading at the very start of the page too', () => {
   assert.ok(r.has('/p/ask-first/first/') && r.has('/p/ask-first/second/'));
   assert.strictEqual((r.get('/p/ask-first/')().body.match(/class="ask-each"/g) || []).length, 2);
 });
+
+test('a sitemap and canonical links on the live address, only once it is set', () => {
+  const d = JSON.parse(JSON.stringify(store.load()));
+  d.settings.siteUrl = ''; assert.ok(!/<url>/.test(render.routes(d).get('/sitemap.xml')().body)); assert.ok(!render.routes(d).get('/browse/')().body.includes('rel="canonical"'));
+  d.settings.siteUrl = 'https://example.org/'; const r = render.routes(d), sm = r.get('/sitemap.xml')().body;
+  assert.ok(sm.includes('<loc>https://example.org/</loc>') && sm.includes('<loc>https://example.org/browse/</loc>'));
+  assert.ok(!/settings\/|contact\/|index\.json|\.txt</.test(sm), 'leaves out pages not worth listing');
+  assert.ok(r.get('/browse/')().body.includes('<link rel="canonical" href="https://example.org/browse/">'));
+});

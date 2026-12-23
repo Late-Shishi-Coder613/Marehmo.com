@@ -133,7 +133,8 @@ function page(c, o) {
 <link rel="icon" href="/img/logo-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/img/logo-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta property="og:site_name" content="${esc(s.name)}">
+${s.siteUrl && here ? `<link rel="canonical" href="${esc(s.siteUrl.replace(/\/+$/, '') + encodeURI(here))}">
+` : ''}<meta property="og:site_name" content="${esc(s.name)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(o.desc || s.tagline)}">
 <meta property="og:type" content="website">${s.siteUrl ? `
@@ -413,6 +414,13 @@ function routes(doc) {
   r.set('/boot.js', () => ({ type: 'text/javascript; charset=utf-8', body: boot(doc) }));
   r.set('/manifest.webmanifest', () => ({ type: 'application/manifest+json', body: JSON.stringify({ name: doc.settings.name, short_name: doc.settings.name.replace(/\.com$/i, ''), description: doc.settings.tagline || '', start_url: '/', scope: '/', display: 'minimal-ui', background_color: '#f4f1e8', theme_color: '#0b6472', icons: [{ src: '/img/logo-192.png', sizes: '192x192', type: 'image/png' }, { src: '/img/logo-512.png', sizes: '512x512', type: 'image/png' }] }) }));
   r.set('/icon.svg', () => ({ type: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${esc(doc.settings.accentLight)}"/><text x="16" y="23" font-family="Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="${readable(doc.settings.accentLight)}">${esc([...doc.settings.name][0] || '')}</text></svg>` }));
+  // For search engines: every page worth listing, on the live address. Without the address set there is nothing to list.
+  r.set('/sitemap.xml', () => {
+    const base = (doc.settings.siteUrl || '').replace(/\/+$/, ''), when = new Map(doc.entries.map(e => [`/e/${e.id}/`, e.checked || e.added]));
+    const skip = p => !p.endsWith('/') || /^\/(settings|contact)\/$/.test(p) || /^\/p\/[^/]+\/[^/]+\/$/.test(p);
+    const urls = base ? [...r.keys()].filter(p => !skip(p)).map(p => `<url><loc>${esc(base + encodeURI(p))}</loc>${when.get(p) ? `<lastmod>${esc(when.get(p))}</lastmod>` : ''}</url>`) : [];
+    return { type: 'application/xml; charset=utf-8', body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n` };
+  });
   return r;
 }
 module.exports = { filtered, verdict, routes, context, index, ICONS };

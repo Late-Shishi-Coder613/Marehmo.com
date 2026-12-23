@@ -150,7 +150,7 @@ const handler = isPublic => async (req, res) => {
     }
     let p;
     try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return send(400, 'text/plain', 'Bad address'); }
-    if (isPublic && p === '/robots.txt') return send(200, 'text/plain', 'User-agent: *\nAllow: /\n');
+    if (isPublic && p === '/robots.txt') { const base = (store.load().settings.siteUrl || '').replace(/\/+$/, ''); return send(200, 'text/plain', 'User-agent: *\nAllow: /\n' + (base ? `\nSitemap: ${base}/sitemap.xml\n` : '')); }
     if (isPublic && /^\/admin(\/|$)/.test(p)) { const nf = page(getRoutes(), '/404.html'); return send(404, nf.type, nf.body); }
     if (p === '/admin') return send(302, 'text/plain', '', { Location: '/admin/' });
     if (p.startsWith('/admin/')) {
@@ -161,6 +161,8 @@ const handler = isPublic => async (req, res) => {
     }
     const origin = req.headers.origin, type = req.headers['content-type'] || '';
     if (req.method === 'POST' && origin && origin !== 'null' && origin.replace(/^https?:\/\//, '') !== req.headers.host) return send(403, 'text/plain', 'Request refused');
+    // IndexNow (Bing and others): proves the address is ours. The key is public by design, it is not a password.
+    { const k = store.load().settings.indexNowKey; if (isPublic && k && p === `/${k}.txt`) return send(200, 'text/plain; charset=utf-8', k); }
     if (p === '/offline.json') return send(200, 'application/json; charset=utf-8', offline());
     if (p === '/proof') return send(200, 'application/json; charset=utf-8', JSON.stringify(proof.seed()));
     // Likes, answers, messages and AI search need a solved puzzle (see proof.js). A message sent without JavaScript
