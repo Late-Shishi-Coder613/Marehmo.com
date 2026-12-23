@@ -25,6 +25,7 @@ function build(doc, out = process.env.DIST_DIR || path.join(ROOT, 'dist'), offli
     else put(p.endsWith('/') ? p + 'index.html' : p, body);
   }
   for (const f of ['style.css', 'app.js', 'tips.js']) put(f, fs.readFileSync(path.join(ROOT, 'public', f)));
+  for (const f of fs.readdirSync(path.join(ROOT, 'public', 'img'))) put('img/' + f, fs.readFileSync(path.join(ROOT, 'public', 'img', f)));
   if (!offline) put('counts.json', JSON.stringify(require('./likes').counts()));
   if (!offline) put('_headers', "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\n");
   fs.rmSync(out, { recursive: true, force: true });

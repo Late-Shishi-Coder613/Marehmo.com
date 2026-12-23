@@ -130,7 +130,17 @@ function page(c, o) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(o.desc || s.tagline)}">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/logo-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/img/logo-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="${esc(s.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(o.desc || s.tagline)}">
+<meta property="og:type" content="website">${s.siteUrl ? `
+<meta property="og:url" content="${esc(s.siteUrl.replace(/\/+$/, '') + (o.path || '/'))}">
+<meta property="og:image" content="${esc(s.siteUrl.replace(/\/+$/, ''))}/img/share.jpg">` : ''}
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/theme.css">
 <script src="/boot.js"></script>
@@ -140,7 +150,7 @@ function page(c, o) {
 <body data-page="${esc(o.kind)}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="/">${esc(s.name)}${s.siteBeta ? `<span class="beta-tag" title="${esc(c.S.betaTip)}">${esc(c.S.betaTag)}</span>` : ''}</a>
+<a class="brand" href="/"><img class="logo" src="/img/logo-64.png" width="30" height="30" alt="">${esc(s.name)}${s.siteBeta ? `<span class="beta-tag" title="${esc(c.S.betaTip)}">${esc(c.S.betaTag)}</span>` : ''}</a>
 ${o.kind === 'home' || o.kind === 'browse' || o.kind === 'suggest' ? '<span class="grow"></span>' : `<form class="mini-search" action="/browse/" role="search"><input type="search" name="q" aria-label="${esc(c.S.search)}" placeholder="${esc(c.S.search)}"></form>`}
 <nav>${c.doc.menu.filter(m => isLink(m.url) && !m.bottom).map(m => link(m.url, m.label)).join('')}<a class="help" href="/suggest/"${here === '/suggest/' ? ' aria-current="page"' : ''}>${esc(c.S.suggest)}</a>${link('/settings/', c.S.settings).replace('<a ', '<a class="to-settings" ').replace(/>([^<]*)<\/a>/, (_, t) => `><span>${t}</span>${icon('gear')}</a>`)}<a class="dice" href="/explore/" data-surprise aria-label="${esc(c.S.surpriseMe)}">${icon('dice')}</a></nav>
 </div></header>
@@ -401,6 +411,7 @@ function routes(doc) {
   r.set('/index.json', () => ({ type: 'application/json; charset=utf-8', body: JSON.stringify(index(c)) }));
   r.set('/theme.css', () => ({ type: 'text/css; charset=utf-8', body: theme(doc) }));
   r.set('/boot.js', () => ({ type: 'text/javascript; charset=utf-8', body: boot(doc) }));
+  r.set('/manifest.webmanifest', () => ({ type: 'application/manifest+json', body: JSON.stringify({ name: doc.settings.name, short_name: doc.settings.name.replace(/\.com$/i, ''), description: doc.settings.tagline || '', start_url: '/', scope: '/', display: 'minimal-ui', background_color: '#f4f1e8', theme_color: '#0b6472', icons: [{ src: '/img/logo-192.png', sizes: '192x192', type: 'image/png' }, { src: '/img/logo-512.png', sizes: '512x512', type: 'image/png' }] }) }));
   r.set('/icon.svg', () => ({ type: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${esc(doc.settings.accentLight)}"/><text x="16" y="23" font-family="Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="${readable(doc.settings.accentLight)}">${esc([...doc.settings.name][0] || '')}</text></svg>` }));
   return r;
 }

@@ -12,7 +12,7 @@ test('starter data is valid and every internal link leads somewhere', () => {
   const d = store.initial();
   assert.deepStrictEqual(store.validate(d), []);
   const r = render.routes(d);
-  for (const [p, f] of r) for (const m of f().body.matchAll(/(?:href|src)="(\/[^"]*)"/g)) assert.ok(r.has(m[1]) || ['/style.css', '/app.js', '/tips.js'].includes(m[1]), `${p} links to missing ${m[1]}`);
+  for (const [p, f] of r) for (const m of f().body.matchAll(/(?:href|src)="(\/[^"]*)"/g)) assert.ok(r.has(m[1]) || ['/style.css', '/app.js', '/tips.js'].includes(m[1]) || (m[1].startsWith('/img/') && fs.existsSync(path.join(__dirname, '../public', m[1]))), `${p} links to missing ${m[1]}`);
 });
 test('saving keeps a backup, refuses stale edits, and can be undone', () => {
   const a = clone(store.load()), stale = clone(a);
@@ -328,7 +328,7 @@ test('likes, answers, messages and AI search need a solved puzzle', async () => 
 test('a Beta tag next to the name, only when switched on', () => {
   const d = JSON.parse(JSON.stringify(store.load()));
   d.settings.siteBeta = false; assert.ok(!render.routes(d).get('/browse/')().body.includes('beta-tag'));
-  d.settings.siteBeta = true; assert.ok(/class="brand"[^>]*>[^<]*<span class="beta-tag"[^>]*>Beta<\/span><\/a>/.test(render.routes(d).get('/browse/')().body));
+  d.settings.siteBeta = true; assert.ok(/class="brand"[^>]*><img class="logo"[^>]*>[^<]*<span class="beta-tag"[^>]*>Beta<\/span><\/a>/.test(render.routes(d).get('/browse/')().body));
 });
 
 test('a list of every page for the offline copy, and the script that serves it', async () => {

@@ -321,3 +321,4 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .switch:checked{background:var(--accent)}.switch:checked::after{inset-inline-start:1.22rem}
 .switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.switch:disabled{opacity:.6}
 .off-status:empty{display:none}.off-status{font-size:.88rem}
+.brand{display:inline-flex;align-items:center;gap:.45rem}.brand .logo{width:30px;height:30px;flex:none}

@@ -31,8 +31,8 @@ const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
 const ACCESS_TEAM = process.env.CF_ACCESS_TEAM || '', ACCESS_AUD = process.env.CF_ACCESS_AUD || '';
 const accessOk = ADMIN_HOST && ACCESS_TEAM && ACCESS_AUD ? access.make({ team: ACCESS_TEAM, aud: ACCESS_AUD, getKeys: access.getKeys }) : null;
 const ROOT = path.join(__dirname, '..');
-const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
-const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8' };
+const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/img/logo-32.png': 'public/img/logo-32.png', '/img/logo-64.png': 'public/img/logo-64.png', '/img/logo-180.png': 'public/img/logo-180.png', '/img/logo-192.png': 'public/img/logo-192.png', '/img/logo-512.png': 'public/img/logo-512.png', '/img/share.jpg': 'public/img/share.jpg', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" };
 
@@ -48,12 +48,12 @@ function offlineFiles() {
   const files = {}, hash = b => crypto.createHash('sha1').update(b).digest('base64').slice(0, 12);
   let packed = 0; const add = (p, b) => { files[p] = hash(b); packed += zlib.gzipSync(b).length; };
   for (const p of r.keys()) add(p, page(r, p).body || '');
-  for (const p of ['/style.css', '/app.js', '/tips.js']) add(p, fs.readFileSync(path.join(ROOT, STATIC[p])));
+  for (const p of ['/style.css', '/app.js', '/tips.js', '/img/logo-64.png', '/img/logo-32.png']) add(p, fs.readFileSync(path.join(ROOT, STATIC[p])));
   return { files, mb: Math.max(1, Math.round(packed / 1048576)) };
 }
 function offline() {
   getRoutes();
-  const v = tableRev + '|' + ['/style.css', '/app.js', '/tips.js'].map(p => fs.statSync(path.join(ROOT, STATIC[p])).mtimeMs).join('/');
+  const v = tableRev + '|' + ['/style.css', '/app.js', '/tips.js', '/img/logo-64.png', '/img/logo-32.png'].map(p => fs.statSync(path.join(ROOT, STATIC[p])).mtimeMs).join('/');
   if (offlineRev !== v) { offlineList = JSON.stringify(offlineFiles()); offlineRev = v; }
   return offlineList;
 }
@@ -198,7 +198,7 @@ const handler = isPublic => async (req, res) => {
       return send(r.ok ? 200 : 400, 'text/plain; charset=utf-8', r.ok ? (b.kind === 'suggest' ? defaults.strings.suggestThanks : b.kind === 'contact' ? defaults.strings.contactThanks : b.kind === 'way' ? defaults.strings.wayThanks : defaults.strings.reportThanks) : r.errors.join(' '));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'Not allowed');
-    if (Object.hasOwn(STATIC, p)) return send(200, TYPES[path.extname(STATIC[p])], fs.readFileSync(path.join(ROOT, STATIC[p])));
+    if (Object.hasOwn(STATIC, p)) return send(200, TYPES[path.extname(STATIC[p])], fs.readFileSync(path.join(ROOT, STATIC[p])), p.startsWith('/img/') ? { 'Cache-Control': 'public, max-age=86400' } : undefined);
     const r = getRoutes();
     if (r.has(p)) { const o = page(r, p); return send(200, o.type, o.body); }
     if (r.has(p + '/')) return send(302, 'text/plain', '', { Location: encodeURI(p) + '/' });
