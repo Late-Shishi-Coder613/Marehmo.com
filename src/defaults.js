@@ -126,7 +126,7 @@ const strings = {
   privacyEmail: 'You can also email us:',
   betaTag: 'Beta',
   offlineLabel: 'Works without internet',
-  offlineAsk: 'Use this site without internet too? It takes about {mb} MB.',
+  offlineAsk: 'Use this site without internet too? Uses about {mb} MB.',
   heldOffline: 'A copy of the site, for using it without internet',
   heldWaiting: 'Likes, answers or messages waiting to be sent',
   offlineMore: 'How it works',
