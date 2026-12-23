@@ -6,6 +6,13 @@ A free, non-profit list of programs, apps and sites that are useful to yeshiva b
 
 This repo is the code behind the site. The list itself isn't here: to add or fix an entry, use the **Suggest** page or the **Fix or add something** button on the site.
 
+![The home page](docs/home.jpg)
+
+<p>
+<img src="docs/browse.jpg" alt="Searching for “siddur offline” on the Browse page" width="72%">
+<img src="docs/entry-phone.jpg" alt="An entry page on a phone" width="24%">
+</p>
+
 ## What it does
 
 - Search that understands plain questions ("send a file without email"), in English, עברית and Yiddish, worked out in the browser. An optional local AI model improves the results.
