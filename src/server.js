@@ -16,6 +16,7 @@ const links = require('./links');
 const updater = require('./updater');
 const meaning = require('./meaning');
 const copy = require('./copy');
+const access = require('./access');
 
 const PORT = +process.env.PORT || 4613;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -23,6 +24,10 @@ const PASSWORD = process.env.ADMIN_PASSWORD || '';
 // Optional second port with the public site only. This is the one to put on the internet.
 const PUBLIC_PORT = +process.env.PUBLIC_PORT || 0;
 const LOOPBACK = ['127.0.0.1', 'localhost', '::1'].includes(HOST);
+// Optional: the admin from outside, through Cloudflare Access only. Keep these in .env, never in the repo.
+const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
+const ACCESS_TEAM = process.env.CF_ACCESS_TEAM || '', ACCESS_AUD = process.env.CF_ACCESS_AUD || '';
+const accessOk = ADMIN_HOST && ACCESS_TEAM && ACCESS_AUD ? access.make({ team: ACCESS_TEAM, aud: ACCESS_AUD, getKeys: access.getKeys }) : null;
 const ROOT = path.join(__dirname, '..');
 const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8' };
@@ -40,8 +45,15 @@ function allowed(req) {
   const raw = Buffer.from((req.headers.authorization || '').replace(/^Basic /, ''), 'base64').toString();
   return crypto.timingSafeEqual(digest(raw.slice(raw.indexOf(':') + 1)), digest(PASSWORD));
 }
-// When only this computer should reach the admin, refuse other host names too (stops DNS rebinding).
-const goodHost = req => !LOOPBACK || /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '');
+// Only this computer's own names reach the backend (stops DNS rebinding), plus the admin address when it is set.
+const hostName = req => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+const goodHost = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '') || (!!ADMIN_HOST && hostName(req) === ADMIN_HOST);
+// Anything that came through Cloudflare (it always adds cf-ray) or names the admin address is "from outside".
+const outside = req => !!req.headers['cf-ray'] || (!!ADMIN_HOST && hostName(req) === ADMIN_HOST);
+// Wrong passwords from outside: after 10 in 15 minutes, outside logins stop for 15 minutes. Never affects this computer.
+let misses = [], lockedUntil = 0;
+const locked = () => Date.now() < lockedUntil;
+const missed = () => { const now = Date.now(); misses = misses.filter(t => now - t < 9e5).concat(now); if (misses.length >= 10) { lockedUntil = now + 9e5; misses = []; } };
 
 const body = (req, max = 20e6) => new Promise((ok, bad) => {
   const parts = []; let n = 0;
@@ -107,6 +119,11 @@ const handler = isPublic => async (req, res) => {
   const send = (code, type, b, extra) => { res.writeHead(code, { ...HEADERS, ...(isPublic ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}), 'Content-Type': type, ...extra }); res.end(req.method === 'HEAD' ? undefined : b); };
   try {
     if (!isPublic && !goodHost(req)) return send(403, 'text/plain', 'Open this at http://localhost:' + PORT);
+    if (!isPublic && outside(req)) {
+      if (!accessOk || hostName(req) !== ADMIN_HOST || !(await accessOk(req.headers['cf-access-jwt-assertion']))) return send(403, 'text/plain', 'Not allowed');
+      if (locked()) return send(429, 'text/plain', 'Too many wrong passwords. Try again in 15 minutes.');
+      if (!PASSWORD || !allowed(req)) { if (req.headers.authorization) missed(); return send(401, 'text/plain', 'Password needed', { 'WWW-Authenticate': 'Basic realm="admin"' }); }
+    }
     let p;
     try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return send(400, 'text/plain', 'Bad address'); }
     if (isPublic && p === '/robots.txt') return send(200, 'text/plain', 'User-agent: *\nDisallow: /\n');
@@ -159,6 +176,7 @@ const handler = isPublic => async (req, res) => {
   }
 };
 
+if (ADMIN_HOST && !(accessOk && PASSWORD)) { console.error('ADMIN_HOST needs CF_ACCESS_TEAM, CF_ACCESS_AUD and ADMIN_PASSWORD too.'); process.exit(1); }
 if (!LOOPBACK && !PASSWORD) { console.error('Set ADMIN_PASSWORD before opening the site to other devices (HOST is ' + HOST + ').'); process.exit(1); }
 const tidy = () => { try { reports.tidy(); } catch (e) { console.error(e); } };
 tidy(); setInterval(tidy, 36e5 * 12).unref();

@@ -7,11 +7,15 @@ services:
     ports:
       # Public site without the backend. Point the Cloudflare tunnel here.
       - "127.0.0.1:4614:4614"
-      # Backend. NEVER point the tunnel here.
+      # Backend. The tunnel may point here ONLY through the admin address, with Cloudflare Access in front (see ADMIN_HOST).
       - "127.0.0.1:4613:4613"
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # Admin from outside, through Cloudflare Access only. Set all three in .env (never in the repo), or none.
+      ADMIN_HOST: ${ADMIN_HOST:-}
+      CF_ACCESS_TEAM: ${CF_ACCESS_TEAM:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
       # Remove this line to switch the AI search off. The normal search keeps working.
       AI_URL: http://ai:4620
     networks: [default, inside]

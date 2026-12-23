@@ -276,3 +276,36 @@ test('a JTech Forums topic gets a button, and without one the page asks', () => 
   const j = page(d.entries.find(x => x.id === 'jtech-forums')); assert.ok(!j.includes('data-topic') && !j.includes('data-forum'));
   d.fields.find(f => f.id === 'jtech').hidden = true; assert.ok(!page(e).includes('data-topic'));
 });
+
+test('the admin from outside needs a real Cloudflare Access login and the password', async () => {
+  const crypto = require('crypto'), access = require('../src/access');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' }; let fetched = 0;
+  const ok = access.make({ team: 'team', aud: 'aud1', getKeys: async u => { fetched++; assert.strictEqual(u, 'https://team.cloudflareaccess.com/cdn-cgi/access/certs'); return { keys: [jwk] }; } });
+  const sign = (body, head = { alg: 'RS256', kid: 'k1' }, key = privateKey) => { const s = Buffer.from(JSON.stringify(head)).toString('base64url') + '.' + Buffer.from(JSON.stringify(body)).toString('base64url'); return s + '.' + crypto.sign('RSA-SHA256', Buffer.from(s), key).toString('base64url'); };
+  const now = Math.floor(Date.now() / 1000), good = { iss: 'https://team.cloudflareaccess.com', aud: ['aud1'], exp: now + 600 };
+  assert.ok(await ok(sign(good)));
+  assert.ok(!(await ok(sign({ ...good, aud: ['other'] }))), 'another app');
+  assert.ok(!(await ok(sign({ ...good, iss: 'https://evil.cloudflareaccess.com' }))), 'another team');
+  assert.ok(!(await ok(sign({ ...good, exp: now - 1 }))), 'expired');
+  assert.ok(!(await ok(sign(good, { alg: 'none', kid: 'k1' }))), 'no signature type');
+  assert.ok(!(await ok(sign(good, undefined, crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey))), 'signed by someone else');
+  assert.ok(!(await ok('')) && !(await ok('a.b.c')) && !(await ok(sign(good) + '.x')));
+  assert.strictEqual(fetched, 1, 'keys are kept, not fetched every time');
+
+  const http = require('http'), { spawn } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), port = 4873;
+  const c = spawn(process.execPath, [path.join(__dirname, '../src/server.js')], { env: { ...process.env, PORT: port, PUBLIC_PORT: '', HOST: '127.0.0.1', DATA_DIR: dir, AI_URL: '', ADMIN_PASSWORD: 'pw', ADMIN_HOST: 'secret.example.com', CF_ACCESS_TEAM: 'team', CF_ACCESS_AUD: 'aud1' }, stdio: 'ignore' });
+  const get = (p, headers) => new Promise((ok, bad) => http.get({ host: '127.0.0.1', port, path: p, headers }, r => { r.resume(); ok(r.statusCode); }).on('error', bad));
+  const pw = { Authorization: 'Basic ' + Buffer.from('a:pw').toString('base64') };
+  try {
+    for (let i = 0; i < 100; i++) { try { await get('/index.json'); break; } catch { await new Promise(r => setTimeout(r, 50)); } }
+    assert.strictEqual(await get('/admin/', pw), 200, 'this computer still works with the password');
+    assert.strictEqual(await get('/admin/', { ...pw, 'cf-ray': '1' }), 403, 'through Cloudflare on another name');
+    assert.strictEqual(await get('/admin/', { ...pw, Host: 'secret.example.com' }), 403, 'no Access login');
+    assert.strictEqual(await get('/', { ...pw, Host: 'secret.example.com', 'cf-access-jwt-assertion': 'a.b.c' }), 403, 'a fake Access login, on any page');
+    assert.strictEqual(await get('/admin/', { Host: 'other.example.com' }), 403, 'other names');
+  } finally { c.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+  const bad = spawn(process.execPath, [path.join(__dirname, '../src/server.js')], { env: { ...process.env, PORT: 4874, PUBLIC_PORT: '', HOST: '127.0.0.1', DATA_DIR: dir, ADMIN_HOST: 'secret.example.com' }, stdio: 'ignore' });
+  assert.strictEqual(await new Promise(r => bad.on('exit', r)), 1, 'refuses to start with the admin address but no Access settings');
+});
