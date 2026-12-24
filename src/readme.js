@@ -36,6 +36,9 @@ function licenseName(text) {
   // Creative Commons, except the kinds that forbid changes (ours are cleaned up).
   const cc = /^\W*(?:Creative Commons (?:Legal Code )?)?Attribution((?:-NonCommercial|-ShareAlike)*) (\d\.\d)/i.exec(t);
   if (cc) return 'CC BY' + cc[1].replace(/-NonCommercial/i, '-NC').replace(/-ShareAlike/i, '-SA') + ' ' + cc[2];
+  // Public domain first: the Unlicense says “commercial or non-commercial”, which is not a limit.
+  if (/This is free and unencumbered software released into the public domain/i.test(top)) return 'Unlicense';
+  if (/CC0 1\.0/i.test(top)) return 'CC0 1.0';
   if (!t || /personal use|non-?commercial/i.test(top)) return '';
   const v = (top.match(/version (\d(?:\.\d)?)/i) || [])[1];
   if (/GNU AFFERO GENERAL PUBLIC/i.test(top)) return 'AGPL ' + (v || 3);
@@ -43,8 +46,6 @@ function licenseName(text) {
   if (/GNU GENERAL PUBLIC/i.test(top)) return 'GPL ' + (v || '');
   if (/Apache License/i.test(top)) return 'Apache 2.0';
   if (/Mozilla Public License/i.test(top)) return 'MPL 2.0';
-  if (/This is free and unencumbered software released into the public domain/i.test(top)) return 'Unlicense';
-  if (/CC0 1\.0/i.test(top)) return 'CC0 1.0';
   if (/Permission is hereby granted, free of charge, to any person/i.test(top)) return 'MIT';
   if (/Permission to use, copy, modify, and\/or distribute this software for any purpose/i.test(top)) return 'ISC';
   if (/Redistribution and use in source and binary forms/i.test(top)) return 'BSD';

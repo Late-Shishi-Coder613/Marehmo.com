@@ -341,4 +341,3 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .board .ideas{max-height:32rem;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 1rem}
 .board .ideas .idea:first-child{border-top:0}
 @media (max-width:56em){.board .ideas{max-height:65vh}}
-.board-more{margin:.5rem 0 0}

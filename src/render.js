@@ -230,7 +230,7 @@ const explorePage = c => page(c, { kind: 'explore', path: '/explore/', title: (c
 const ideasPage = c => {
   const l = ideaList();
   return page(c, { kind: 'suggest', path: '/suggest/', title: c.S.suggest, body: `<div class="ideas-cols"><div class="ask"><h1>${esc(c.S.suggestTitle)}</h1><p class="lead">${esc(c.S.suggestIntro)}</p><p class="muted small">${esc(c.S.ownWords)} <a href="/p/find-a-way/">${esc(c.S.ownWordsWhy)}</a></p>${feedbackForm(c, { path: '/suggest/', title: c.S.suggest }, 'suggest')}</div>
-<section class="board"><h2>${esc(c.S.board)}</h2><p class="muted">${esc(c.S.boardIntro)}</p>${l.length ? `<ul class="ideas">${l.map(i => ideaRow(c, i, true)).join('')}</ul>${l.length > 5 ? `<p class="muted small board-more">${esc(c.S.boardScroll.replace('{n}', l.length))}</p>` : ''}` : `<p>${esc(c.S.noIdeas)}</p>`}</section></div>` });
+<section class="board"><h2>${esc(c.S.board)}</h2><p class="muted">${esc(c.S.boardIntro)}</p>${l.length ? `<ul class="ideas">${l.map(i => ideaRow(c, i, true)).join('')}</ul>` : `<p>${esc(c.S.noIdeas)}</p>`}</section></div>` });
 };
 
 const contactPage = c => page(c, { kind: 'contact', path: '/contact/', title: c.S.contactTitle, body: `<div class="narrow ask"><h1>${esc(c.S.contactTitle)}</h1><p class="lead">${esc(c.S.contactIntro)}</p>${feedbackForm(c, { path: '/contact/', title: c.S.contactTitle }, 'contact')}</div>` });

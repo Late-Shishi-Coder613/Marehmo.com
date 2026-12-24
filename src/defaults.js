@@ -227,7 +227,6 @@ const strings = {
   contactLink: 'Send us a message',
   suggestDuplicate: 'We may already have this:',
   board: 'What people are asking for',
-  boardScroll: 'Scroll inside the list to see all {n}.',
   boardIntro: 'The ones with the most votes get looked at first.',
   vote: 'Vote',
   voted: 'Voted',

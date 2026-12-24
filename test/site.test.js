@@ -409,3 +409,9 @@ test('README copies are saved under names that work on Windows too', () => {
   assert.strictEqual(name('Owner/Repo'), 'owner__repo.json');
   assert.ok(!/[:\\*?"<>|]/.test(name('gitlab:a/b')));
 });
+
+test('the Unlicense counts as a license, even though it mentions “non-commercial”', () => {
+  const rm = require('../src/readme');
+  assert.strictEqual(rm.licenseName('This is free and unencumbered software released into the public domain.\n\nAnyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.'), 'Unlicense');
+  assert.strictEqual(rm.licenseName('Free for personal use only. Non-commercial.'), '');
+});
