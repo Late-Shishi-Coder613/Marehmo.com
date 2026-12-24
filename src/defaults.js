@@ -106,6 +106,7 @@ const strings = {
   docsNote: 'The project’s own documents, kept on this site so you can read them without leaving it.',
   docNote: 'This page is the project’s own document, copied with links adjusted and pictures turned into links.',
   backTo: 'Back to',
+  moreBy: 'More by {maker}',
   readmeTitle: 'README',
   readmeDocsTitle: 'README and docs',
   readmeNote: 'The project’s own README, copied with links adjusted and pictures turned into links.',
@@ -271,6 +272,7 @@ const fields = [
   { id: 'code', label: 'Programming language', tip: 'What it is written in. Useful if you want to change it or build with it.', type: 'tags', filter: true, card: false, page: true },
   { id: 'webfilters', label: 'Web filter', tip: 'Whether it works behind each filter.', type: 'matrix', filter: true, card: false, page: true, options: [
     opt('netfree', 'Netfree'), opt('techloq', 'Techloq'), opt('gentech', 'Gentech')] },
+  { id: 'maker', label: 'Made by', tip: 'The maker’s public name, for “More by”. Leave empty to take it from the code link.', type: 'text', filter: false, card: false, page: false },
   { id: 'license', label: 'License', tip: 'The rules for copying and changing it.', type: 'text', filter: false, card: false, page: true },
   { id: 'source', label: 'Source code', tip: 'Where the code itself is kept.', type: 'url', filter: false, card: false, page: true },
   { id: 'jtech', label: 'JTech Forums topic', tip: 'Where people talk about it on JTech Forums.', type: 'url', filter: false, card: false, page: false, help: 'Paste the link to the topic. The page then gets a “Discuss on JTech Forums” button. Leave it empty and the page asks people if they know one. Hide this detail to take both away.' },

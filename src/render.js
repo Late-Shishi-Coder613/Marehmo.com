@@ -262,6 +262,7 @@ function value(c, f, v) {
   return list(v).map(esc).join(', ');
 }
 
+const makerOf = e => String((e.values || {}).maker || '').trim() || (r => r ? readmes.label(r).split('/')[0] : '')(readmes.repoOf(e));
 const licenseId = repo => repo.toLowerCase().replace(/[^a-z0-9.-]+/g, '--');
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Links to the project's own documents point at our copies, so a filtered visitor never has to leave the site.
@@ -297,7 +298,10 @@ function entryPage(c, e) {
   const matrices = c.fields.filter(f => f.page && f.type === 'matrix' && (f.options || []).length);
   // If A is an alternative to B, then B is one to A, even if only one of them says so. The ones picked for this page come first.
   const linked = c.fields.filter(f => f.page && f.type === 'entries').map(f => { const own = list(e.values[f.id]).map(id => c.byId.get(id)).filter(Boolean); return [f, own.concat(plain(c, c.entries).filter(x => x.id !== e.id && !own.includes(x) && list(x.values[f.id]).includes(e.id)))]; }).filter(x => x[1].length);
-  const used = new Set([e.id].concat(...linked.map(x => x[1].map(y => y.id))));
+  // More by the same maker: from the backend's "Made by" box, or else the account in the code link (github.com/<maker>/…).
+  const maker = makerOf(e), mk = maker.toLowerCase();
+  const byMaker = mk ? plain(c, c.entries).filter(x => x.id !== e.id && makerOf(x).toLowerCase() === mk) : [];
+  const used = new Set([e.id].concat(...linked.map(x => x[1].map(y => y.id)), byMaker.map(x => x.id)));
   const related = plain(c, c.entries, e.cats[0]).filter(x => !used.has(x.id) && x.cats[0] === e.cats[0]).slice(0, 6);
   const cats = e.cats.map(id => c.cats.find(k => k.id === id)).filter(Boolean);
   const repo = readmes.repoOf(e), rm = readmes.get(repo);
@@ -327,6 +331,7 @@ ${docs.length ? `<div class="doc-list"><h3>${esc(S.docsTitle)}</h3><p class="mut
 <p class="url" dir="ltr">${esc(e.url)}</p>${asks && !topic ? `<p class="muted small forum-ask">${esc(S.forumAsk)} <a href="#report" data-topic>${esc(S.forumTell)}</a></p>` : ''}</header>
 <div class="entry-cols">${HELP}<div class="entry-main">${description}
 ${linked.map(([f, es]) => `<section class="linked"${es.every(c.hid) ? ' hidden' : ''}><h2>${esc(f.label)}</h2><ul class="cards">${es.slice(0, es.length > 7 ? 5 : 7).map(x => card(c, x, c.hid(x))).join('')}</ul>${es.length > 7 ? `<details class="rest"><summary>${esc(S.andMore.replace('{n}', es.length - 5))}</summary><ul class="cards">${es.slice(5).map(x => card(c, x, c.hid(x))).join('')}</ul></details>` : ''}</section>`).join('')}
+${byMaker.length >= 1 ? `<section class="linked by-maker"${byMaker.every(c.hid) ? ' hidden' : ''}><h2>${esc(S.moreBy.replace('{maker}', maker))}</h2><ul class="cards">${byMaker.slice(0, byMaker.length > 7 ? 5 : 7).map(x => card(c, x, c.hid(x))).join('')}</ul>${byMaker.length > 7 ? `<details class="rest"><summary>${esc(S.andMore.replace('{n}', byMaker.length - 5))}</summary><ul class="cards">${byMaker.slice(5).map(x => card(c, x, c.hid(x))).join('')}</ul></details>` : ''}</section>` : ''}
 </div>
 <aside class="facts"><h2>${esc(S.details)}</h2><dl>${facts.map(([f, v]) => `<div><dt>${esc(f.label)}</dt><dd dir="auto">${v}</dd></div>`).join('')}
 <div><dt>${esc(S.added)}</dt><dd>${esc(e.added)}</dd></div><div><dt>${esc(S.lastChecked)}</dt><dd>${esc(links.worked(e) || S.notChecked)}</dd></div></dl>

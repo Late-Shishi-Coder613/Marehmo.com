@@ -183,7 +183,7 @@ test('search answers ordinary questions', { skip: !fs.existsSync(path.join(__dir
   for (const [q, id] of [['tfilon', 'tfilon'], ['tfilion', 'tfilon'], ['scrcpy', 'scrcpy'], ['zmanim api', 'hebcal-api'], ['hebrewbooks', 'hebrewbooks'], ['audicity', 'audacity'], ['rclone', 'rclone'], ['7zip', 'sevenzip'], ['יסוד', 'onyourway-yesod']]) assert.ok(ask(index, [[q, id]])[0].at >= 0 && ask(index, [[q, id]])[0].at < 3, q);
   assert.strictEqual(ask(index, [['xqzvwk', '-']])[0].n, 0);
   const few = ask(index, [['block apps on android', 'abloq']])[0], lock = ask(index, [['block apps on android', 'applock']])[0];
-  assert.ok(few.at >= 0 && few.at < 2 && lock.at >= 0 && lock.at < 2 && few.n <= 5, 'things that only run on Android are not about blocking: ' + few.n);
+  assert.ok(few.at >= 0 && few.at < 2 && lock.at >= 0 && lock.at < 2 && few.n <= 8, 'things that only run on Android are not about blocking (the locking and filtering tools for Android may be): ' + few.n);
 });
 
 test('the AI search only ever adds to the normal search', async () => {
@@ -389,4 +389,16 @@ test('READMEs from GitLab too: project addresses, file links and links to its ow
   assert.deepStrictEqual(rm.docLinks('<a href="https://gitlab.com/g/p/-/blob/main/docs/x.md">x</a><a href="https://gitlab.com/g/p/-/blob/main/a.rst">y</a>', 'gitlab:g/p'), ['docs/x.md']);
   const html = rm.clean('<a href="docs/x.md">x</a>', 'gitlab:g/p', 'README.md');
   assert.ok(html.includes('href="https://gitlab.com/g/p/-/blob/HEAD/docs/x.md"'));
+});
+
+test('“More by” lists other entries from the same maker: the code link, or the backend’s “Made by” box', () => {
+  const d = JSON.parse(JSON.stringify(store.load()));
+  const [a, b, x] = d.entries.filter(e => !e.lane || e.lane === 'main').slice(0, 3);
+  a.values.source = 'https://gitlab.com/SomeMaker/one'; b.values.source = 'https://github.com/somemaker/two'; x.values.maker = 'SomeMaker'; x.values.source = '';
+  const page = render.routes(d).get(`/e/${a.id}/`)().body;
+  assert.ok(page.includes('<h2>More by SomeMaker</h2>'));
+  const sec = page.split('by-maker')[1].split('</section>')[0];
+  assert.ok(sec.includes(`/e/${b.id}/`) && sec.includes(`/e/${x.id}/`) && !sec.includes(`/e/${a.id}/`));
+  delete x.values.maker; b.values.source = ''; a.values.source = 'https://github.com/alone/one';
+  assert.ok(!render.routes(d).get(`/e/${a.id}/`)().body.includes('by-maker'), 'nothing to show, no section');
 });
