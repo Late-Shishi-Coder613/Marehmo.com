@@ -337,3 +337,8 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .lang-menu label{display:flex;gap:.55rem;align-items:center;cursor:pointer}.lang-menu p{margin:.2rem 0 0}
 .top-tools{display:inline-flex;align-items:center;gap:1rem;order:1}
 @media (max-width:40em){.top-tools{order:0;margin-inline-start:auto;gap:.9rem}}
+/* Suggest page: the ideas board scrolls inside its own box, so the page stays short. */
+.board .ideas{max-height:32rem;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 1rem}
+.board .ideas .idea:first-child{border-top:0}
+@media (max-width:56em){.board .ideas{max-height:65vh}}
+.board-more{margin:.5rem 0 0}
