@@ -402,3 +402,10 @@ test('“More by” lists other entries from the same maker: the code link, or t
   delete x.values.maker; b.values.source = ''; a.values.source = 'https://github.com/alone/one';
   assert.ok(!render.routes(d).get(`/e/${a.id}/`)().body.includes('by-maker'), 'nothing to show, no section');
 });
+
+test('README copies are saved under names that work on Windows too', () => {
+  const rm = require('../src/readme'), name = p => require('path').basename(rm.fileOf(p));
+  assert.strictEqual(name('gitlab:Group/Sub/Proj'), 'gitlab--group__sub__proj.json');
+  assert.strictEqual(name('Owner/Repo'), 'owner__repo.json');
+  assert.ok(!/[:\\*?"<>|]/.test(name('gitlab:a/b')));
+});

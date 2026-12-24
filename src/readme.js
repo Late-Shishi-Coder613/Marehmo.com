@@ -113,7 +113,8 @@ function clean(html, repo, branchPath, opts = {}) {
   return r.replace(/<table/g, '<div class="scroll"><table').replace(/<\/table>/g, '</table></div>');
 }
 
-const file = repo => path.join(DIR, repo.toLowerCase().replace('/', '__') + '.json');
+// No ':' in file names: Windows does not allow it (gitlab:group/proj becomes gitlab--group__proj).
+const file = repo => path.join(DIR, repo.toLowerCase().replace(/^gitlab:/, 'gitlab--').replace(/\//g, '__') + '.json');
 let mem = new Map(), version = 0;
 function get(repo) {
   if (!repo) return null;
@@ -286,4 +287,4 @@ async function update(repo, { onLimit } = {}) {
 // With permission no license copy is needed, and license files often carry the author's real name.
 async function permit(repo, yes) { let r = get(repo); if (!r) return { ok: false, errors: ['Fetch the README first.'] }; put(Object.assign({}, r, { permission: !!yes, licenseText: yes ? '' : r.licenseText })); return yes ? { ok: true, readme: get(repo) } : update(repo); }
 
-module.exports = { DROP, decode, repoOf, isLab, label, webUrl, blobUrl, blobRe, get, allowed, update, permit, clean, licenseName, anchor, docLinks, version: () => version };
+module.exports = { fileOf: r => file(r), DROP, decode, repoOf, isLab, label, webUrl, blobUrl, blobRe, get, allowed, update, permit, clean, licenseName, anchor, docLinks, version: () => version };
