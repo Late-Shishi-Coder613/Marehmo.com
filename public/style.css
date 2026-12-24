@@ -322,3 +322,18 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.switch:disabled{opacity:.6}
 .off-status:empty{display:none}.off-status{font-size:.88rem}
 .brand{display:inline-flex;align-items:center;gap:.45rem}.brand .logo{width:30px;height:30px;flex:none}
+
+/* The project's own docs start here, clearly apart from our short write-up above. */
+.entry-main>.readme.docs{margin-top:3rem;border-top:3px solid var(--accent);padding-top:1rem}.readme>summary.docs-head{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1.2;cursor:pointer;list-style:none;display:flex;align-items:center;gap:.6rem;padding:.2rem 0}.readme>summary.docs-head::-webkit-details-marker{display:none}.readme>summary.docs-head::before{content:'';width:.5em;height:.5em;border-right:.14em solid currentColor;border-bottom:.14em solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none;margin-inline-end:.1em}.readme[open]>summary.docs-head::before{transform:rotate(45deg)}.readme[open]>summary.docs-head{margin-bottom:.6rem}.readme>summary.docs-head:hover{color:var(--accent)}
+.entry-main>.readme.docs{margin-bottom:4rem}
+
+/* Header: light/dark and languages */
+.top-ico{display:inline-flex;align-items:center;background:none;border:0;padding:.35rem 0;color:inherit;cursor:pointer}.top-ico[hidden]{display:none}.top-ico .ico{width:1.4rem;height:1.4rem}.top-ico:hover .ico{transform:scale(1.08)}
+.flip .i-sun{display:none}:root[data-theme=dark] .flip .i-sun{display:inline-flex}:root[data-theme=dark] .flip .i-moon{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .flip .i-sun{display:inline-flex}:root:not([data-theme=light]) .flip .i-moon{display:none}}
+.flip span{display:inline-flex}
+.lang-wrap{position:relative;display:inline-flex}
+.lang-menu{position:absolute;top:calc(100% + .4rem);inset-inline-end:-.5rem;z-index:50;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:.8rem 1rem;min-width:13rem;display:grid;gap:.45rem}
+.lang-menu label{display:flex;gap:.55rem;align-items:center;cursor:pointer}.lang-menu p{margin:.2rem 0 0}
+.top-tools{display:inline-flex;align-items:center;gap:1rem;order:1}
+@media (max-width:40em){.top-tools{order:0;margin-inline-start:auto;gap:.9rem}}

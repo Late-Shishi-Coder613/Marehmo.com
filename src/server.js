@@ -119,7 +119,7 @@ async function api(req, p, send) {
   if (p === '/admin/api/restore') { const r = store.restore(String(data.file)); return json(r.ok ? 200 : 400, r); }
   if (p === '/admin/api/readme') {
     const repo = readmes.repoOf({ url: String(data.url) });
-    if (!repo) return json(400, { ok: false, errors: ['That is not a GitHub project link.'] });
+    if (!repo) return json(400, { ok: false, errors: ['That is not a GitHub or GitLab project link.'] });
     const r = 'permission' in data ? await readmes.permit(repo, data.permission) : await readmes.update(repo);
     return json(200, r.ok ? { ok: true, shown: readmes.allowed(r.readme), license: r.readme.license } : r);
   }

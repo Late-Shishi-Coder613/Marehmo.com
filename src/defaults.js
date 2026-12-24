@@ -99,14 +99,15 @@ const strings = {
   oddsTitle: 'Odds and ends',
   oddsIntro: 'Outdated, replaced or narrowly useful things. Kept because someone will need them.',
   ownNotes: 'Written by this site, not by the project. If something is wrong or missing, tell us with the button at the top.',
-  aboutTitle: 'About, from their website',
+  aboutTitle: 'From their website',
   aboutNote: 'Copied from the website’s own page, with pictures turned into links.',
   usedWithPermission: 'Used with permission.',
-  docsTitle: 'Documentation',
+  docsTitle: 'More docs',
   docsNote: 'The project’s own documents, kept on this site so you can read them without leaving it.',
   docNote: 'This page is the project’s own document, copied with links adjusted and pictures turned into links.',
   backTo: 'Back to',
   readmeTitle: 'README',
+  readmeDocsTitle: 'README and docs',
   readmeNote: 'The project’s own README, copied with links adjusted and pictures turned into links.',
   readmeUpdated: 'Copied on',
   readmeLink: 'Read the project’s own README',
@@ -194,6 +195,9 @@ const strings = {
   tipHideCat: 'Untick to keep this category out of your lists.',
   tipHideHome: 'Untick to hide this part of the page.',
   languageSettings: 'Your languages',
+  flipTheme: 'Light or dark',
+  langsMenu: 'Show things in',
+  langsAll: 'Nothing ticked shows everything.',
   languageHelp: 'Tick the languages you want and everything else is hidden. Tick nothing to see everything.',
   languageOnly: 'Hide things that are only partly in my languages',
   languageOnlyHelp: 'For example, with only English ticked, this also hides things that are in both English and עברית.',
@@ -292,8 +296,7 @@ const home = [
   { id: 'tour', type: 'tour', title: 'How the site works', parts: [
     { show: 'search', title: 'Ask it like you’d ask a friend.', text: 'You don’t have to know what the program is called. Say what you’re trying to do, in English, עברית or Yiddish.', questions: 'I typed a whole page in the wrong language\nhow do I get a file onto a computer with a filter\nturn a photo of a sefer into words I can edit' },
     { show: 'filters', title: 'Only see what will work for you.', text: 'Click a filter once for “only these” and again for “not these”. The number drops as you go.', picks: [{ field: 'platforms', option: 'android' }, { field: 'offline', option: 'yes' }, { field: 'account', option: 'yes', not: true }, { field: 'open', option: 'yes' }] },
-    { show: 'explore', title: 'Not looking for anything? Look around.', text: 'Explore is for when you’re bored, or want to know what’s out there.' },
-    { show: 'settings', title: 'Set it up the way you like it.', text: 'These are real settings, so try one. No account needed, they’re saved on your device.' } ] },
+    { show: 'explore', title: 'Not looking for anything? Look around.', text: 'Explore is for when you’re bored, or want to know what’s out there.' } ] },
   { id: 'yours', type: 'invite', title: 'This is your website.', text: 'Tell us what belongs on it',
     intro: 'Nobody can find all of this alone. What goes on the list and how the site works is decided by the people who use it, and that includes you. You don’t need an account.',
     items: 'Add something | A program, an app or a website that helped you. Especially one you made yourself.\nFix something | If anything is wrong, missing or out of date, every program’s page has a button for it.\nChange the site | Ask for a feature, or vote for the ones other people asked for.\nAsk for something | Looked for it and it isn’t here? Say so. Someone may know of one, or want to build it.' }
@@ -356,7 +359,11 @@ Turn on “Works without internet”, in the bar at the top or on the Settings p
 
 Likes, filter answers and messages you send while offline wait on the device and go out as soon as you’re back online.
 
-To stop, turn it off on the Settings page and the copy is deleted. On an iPhone, Safari deletes the copy by itself if you don’t open the site for about a week.` },
+To stop, turn it off on the Settings page and the copy is deleted. On an iPhone, Safari deletes the copy by itself if you don’t open the site for about a week.
+
+## Helping with the costs
+
+I’m not asking or begging for your money. But if you appreciate the site and want to help cover its costs, I’d appreciate a small donation: [Buy me a coffee](https://buymeacoffee.com/late.shishi.coder613).` },
   { id: 'privacy', title: 'Your privacy', body: `We don’t want to know who you are. There are no accounts, no adverts and nothing that follows you around.
 
 ## What stays on your device
@@ -370,7 +377,7 @@ If you turn on “Works without internet”, your browser also keeps a copy of t
 ## What we keep
 
 - **Likes, votes and filter answers** are only totals, like “12 people liked this”. We don’t keep anything about who pressed the button, so we can’t tell which one was yours.
-- **Messages you send us** are kept so that we can read them and fix or add things. With a message we get the page you were on, the button you pressed and what you had searched for. Messages are deleted 30 days after we have dealt with them, and after 180 days at the latest.
+- **Messages you send us** are kept so that we can read them and fix or add things. With a message we get the page you were on, the button you pressed and what you had searched for. Messages are deleted 30 days after we have dealt with them, and after 180 days at the latest. They are also emailed to us, and deleted from there on the same schedule.
 - **Your email address**, only if you give it on a “Help us find a way” page. It is optional. We use it only to answer you about your idea, and it is deleted together with your message. Our answer goes through our email provider, Zoho.
 
 Apart from that optional box, please don’t put names, phone numbers or anything else private in a message, yours or anybody else’s.

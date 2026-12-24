@@ -29,6 +29,9 @@ const ICONS = {
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
   star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  langs: '<path d="M3 5h9M7.5 3v2M5 5c.6 3 2.8 5.6 5.5 7M10 5c-.6 3-2.8 5.6-5.5 7"/><path d="M12.5 21l4-10 4 10M14 17.5h5"/>',
   dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="2.6" d="M8.300 8.300h.01M15.700 8.300h.01M12 12h.01M8.300 15.700h.01M15.700 15.700h.01"/>',
   heart: '<path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200z"/>',
   up: '<path d="M12 19V6M6 11.500L12 5.500l6 6"/>',
@@ -152,6 +155,7 @@ ${s.siteUrl && here ? `<link rel="canonical" href="${esc(s.siteUrl.replace(/\/+$
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/"><img class="logo" src="/img/logo-64.png" width="30" height="30" alt="">${esc(s.name)}${s.siteBeta ? `<span class="beta-tag" title="${esc(c.S.betaTip)}">${esc(c.S.betaTag)}</span>` : ''}</a>
+<span class="top-tools"><button type="button" class="top-ico flip" data-flip aria-label="${esc(c.S.flipTheme)}" hidden><span class="i-moon">${icon('moon')}</span><span class="i-sun">${icon('sun')}</span></button><span class="lang-wrap"><button type="button" class="top-ico" data-langs aria-label="${esc(c.S.languageSettings)}" aria-expanded="false" hidden>${icon('langs')}</button></span></span>
 ${o.kind === 'home' || o.kind === 'browse' || o.kind === 'suggest' ? '<span class="grow"></span>' : `<form class="mini-search" action="/browse/" role="search"><input type="search" name="q" aria-label="${esc(c.S.search)}" placeholder="${esc(c.S.search)}"></form>`}
 <nav>${c.doc.menu.filter(m => isLink(m.url) && !m.bottom).map(m => link(m.url, m.label)).join('')}<a class="help" href="/suggest/"${here === '/suggest/' ? ' aria-current="page"' : ''}>${esc(c.S.suggest)}</a>${link('/settings/', c.S.settings).replace('<a ', '<a class="to-settings" ').replace(/>([^<]*)<\/a>/, (_, t) => `><span>${t}</span>${icon('gear')}</a>`)}<a class="dice" href="/explore/" data-surprise aria-label="${esc(c.S.surpriseMe)}">${icon('dice')}</a></nav>
 </div></header>
@@ -264,7 +268,7 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function localize(html, e, repo, rm) {
   const docs = new Map((rm.docs || []).map(d => [d.path.toLowerCase(), d.slug]));
   const lic = rm.license && !rm.permission && rm.licenseFile ? rm.licenseFile.toLowerCase() : '';
-  const re = new RegExp(`href="https://github\\.com/${escRe(repo)}/blob/[^/"#?]+/([^"#?]*)(?:\\?[^"#]*)?(#[^"]*)?" rel="noopener" class="ext"`, 'gi');
+  const re = new RegExp(`href="${readmes.blobRe(repo)}([^"#?]*)(?:\\?[^"#]*)?(#[^"]*)?" rel="noopener" class="ext"`, 'gi');
   return html.replace(re, (all, p, frag) => {
     let k; try { k = decodeURIComponent(p).replace(/&amp;/g, '&').toLowerCase(); } catch { return all; }
     const hash = frag && frag.length > 1 ? '#' + esc(readmes.anchor(frag.slice(1))) : '';
@@ -276,7 +280,7 @@ function localize(html, e, repo, rm) {
 }
 function sourceNote(c, repo, rm, p, note) {
   const ext = (u, t) => `<a href="${esc(u)}" rel="noopener" class="ext">${esc(t)}</a>`;
-  return `<p class="muted small readme-src">${esc(note)} ${esc(c.S.readmeUpdated)} ${esc(rm.fetched)}. ${esc(c.S.original)}: ${ext(`https://github.com/${repo}/blob/HEAD/${p}`, `${repo}/${p}`)}.${rm.license && !rm.permission ? ` ${esc(c.S.license)}: <a href="/licenses/${licenseId(repo)}.txt">${esc(rm.license)}</a>.` : ''}</p>`;
+  return `<p class="muted small readme-src">${esc(note)} ${esc(c.S.readmeUpdated)} ${esc(rm.fetched)}. ${esc(c.S.original)}: ${ext(readmes.blobUrl(repo, p), `${readmes.label(repo)}/${p}`)}.${rm.license && !rm.permission ? ` ${esc(c.S.license)}: <a href="/licenses/${licenseId(repo)}.txt">${esc(rm.license)}</a>.` : ''}</p>`;
 }
 function docPage(c, e, repo, rm, d) {
   const S = c.S, path = `/e/${e.id}/doc/${d.slug}/`;
@@ -299,18 +303,18 @@ function entryPage(c, e) {
   const repo = readmes.repoOf(e), rm = readmes.get(repo);
   const showReadme = !e.hideReadme && readmes.allowed(rm);
   const ext = (u, t) => `<a href="${esc(u)}" rel="noopener" class="ext">${esc(t)}</a>`;
-  const repoUrl = `https://github.com/${repo}`;
+  const repoUrl = readmes.webUrl(repo);
   // Our own short write-up first, then the project's full README, with its documents kept on this site.
   const ours = e.body.trim() ? `<div class="prose">${markdown(e.body)}<p class="muted small">${esc(S.ownNotes)}</p></div>` : '';
   const docs = showReadme ? rm.docs || [] : [];
-  const readme = showReadme ? `<section class="readme" id="readme"><h2>${esc(S.readmeTitle)}</h2>${sourceNote(c, repo, rm, rm.path, S.readmeNote)}
+  const readme = showReadme ? `<details class="readme docs" id="readme"><summary class="docs-head">${esc(docs.length ? S.readmeDocsTitle : S.readmeTitle)}</summary>${sourceNote(c, repo, rm, rm.path, S.readmeNote)}
 <div class="prose readme-body">${localize(rm.html, e, repo, rm)}</div>
-${docs.length ? `<div class="doc-list"><h3>${esc(S.docsTitle)}</h3><p class="muted small">${esc(S.docsNote)}</p><ul>${docs.map(d => `<li><a href="/e/${esc(e.id)}/doc/${esc(d.slug)}/" dir="auto">${esc(d.title)}</a> <span class="muted small">${esc(d.path)}</span></li>`).join('')}</ul></div>` : ''}</section>` : '';
+${docs.length ? `<div class="doc-list"><h3>${esc(S.docsTitle)}</h3><p class="muted small">${esc(S.docsNote)}</p><ul>${docs.map(d => `<li><a href="/e/${esc(e.id)}/doc/${esc(d.slug)}/" dir="auto">${esc(d.title)}</a> <span class="muted small">${esc(d.path)}</span></li>`).join('')}</ul></div>` : ''}</details>` : '';
   // Websites with no README: their own About page in the same place, when its license or the owner allows it.
   const ab = !showReadme && !e.hideAbout ? abouts.get(e.id) : null;
-  const about = abouts.allowed(ab) ? `<section class="readme" id="about"><h2>${esc(S.aboutTitle)}</h2>
+  const about = abouts.allowed(ab) ? `<details class="readme docs" id="about"><summary class="docs-head">${esc(S.aboutTitle)}</summary>
 <p class="muted small readme-src">${esc(S.aboutNote)} ${esc(S.readmeUpdated)} ${esc(ab.fetched)}. ${esc(S.original)}: ${ext(ab.url, ab.title || ab.url)}.${ab.permission ? ` ${esc(S.usedWithPermission)}` : ` ${esc(S.license)}: ${esc(ab.license)}.`}</p>
-<div class="prose readme-body">${ab.html}</div></section>` : '';
+<div class="prose readme-body">${ab.html}</div></details>` : '';
   const description = `${ours}${repo && !showReadme ? `<p>${ext(repoUrl + '#readme', S.readmeLink)}</p>` : ''}${readme}${about}`;
   // A topic on JTech Forums: a button to it, or a question to whoever may know one. Whatever link the backend has is shown.
   const jtech = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)jtechforums\.org$/.test(x.hostname); } catch { return false; } };

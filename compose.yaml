@@ -11,6 +11,11 @@ services:
       - "127.0.0.1:4613:4613"
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      # Emails each new visitor message to us. Off until SMTP_PASSWORD (a Zoho app password) is set in .env.
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_USER: ${SMTP_USER:-admin@marehmo.com}
+      MAIL_FROM: ${MAIL_FROM:-bot@marehmo.com}
+      MAIL_TO: ${MAIL_TO:-admin@marehmo.com}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       # Admin from outside, through Cloudflare Access only. Set all three in .env (never in the repo), or none.
       ADMIN_HOST: ${ADMIN_HOST:-}

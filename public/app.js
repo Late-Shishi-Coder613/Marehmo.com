@@ -178,6 +178,30 @@
     privacyStart(); if (page === 'settings' && D) settingsStart();
   }
   function forget() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
+  // Header: flip light and dark, and pick languages, without going to Settings. Runs once the site's data has arrived.
+  function headerTools() {
+    var flip = $('[data-flip]'), lb = $('[data-langs]'), lf = field(D.languageField);
+    function dark() { var t = get('theme'); return t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+    if (flip) { flip.hidden = false; flip.addEventListener('click', function () { set('theme', dark() ? 'light' : 'dark'); }); }
+    if (!lb || !lf) return;
+    lb.hidden = false;
+    var menu = null, changed = false;
+    function close() {
+      if (!menu) return; menu.remove(); menu = null; lb.setAttribute('aria-expanded', 'false');
+      if (changed) { changed = false; if ($('#list')) location.reload(); else applySources(); }
+    }
+    lb.addEventListener('click', function (ev) {
+      ev.stopPropagation(); if (menu) return close();
+      menu = el('div', { 'class': 'lang-menu', role: 'group', 'aria-label': S.langsMenu }, [el('strong', { text: S.langsMenu })].concat(lf.options.filter(function (o) { return !o.universal; }).map(function (o) {
+        var c = el('input', { type: 'checkbox', onchange: function () { var a = arr('languages').filter(function (x) { return x !== o.id; }); if (c.checked) a.push(o.id); set('languages', a); changed = true; } });
+        c.checked = arr('languages').indexOf(o.id) >= 0;
+        return el('label', {}, [c, el('span', { text: o.label, dir: 'auto' })]);
+      }), [el('p', { 'class': 'muted small', text: S.langsAll })]));
+      lb.parentNode.appendChild(menu); lb.setAttribute('aria-expanded', 'true'); $('input', menu).focus();
+    });
+    document.addEventListener('click', function (ev) { if (menu && !menu.contains(ev.target) && ev.target !== lb) close(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && menu) { close(); lb.focus(); } });
+  }
   function askKeep() {
     if ($('#keep') || refused() || !S.keepAsk) return;
     document.body.appendChild(el('div', { id: 'keep', role: 'region', 'aria-label': S.keepTitle }, [el('div', {}, [el('strong', { text: S.keepTitle }), el('p', {}, [S.keepAsk + ' ', el('a', { href: to('/p/privacy/'), text: S.privacyLink })])]),
@@ -925,6 +949,9 @@
   }
   document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('#report>summary')) helpFrom = 'near the top of the page'; });
   var topic = false;
+  // A link to something inside a closed fold (the README, a heading in it) opens the fold first.
+  function openFold() { var id = decodeURIComponent(location.hash.slice(1)), t = id && document.getElementById(id); if (!t || id === 'report') return; var d = t, any = false; while (d) { if (d.tagName === 'DETAILS' && !d.open) { d.open = true; any = true; } d = d.parentElement; } if (any) t.scrollIntoView(); }
+  openFold(); window.addEventListener('hashchange', openFold);
   function openHelp() { var d = $('#report'); if (!d || location.hash !== '#report') return; d.open = true; d.scrollIntoView({ block: 'center' }); var f = $(topic ? 'textarea' : 'select,textarea', d); if (topic) f.placeholder = S.forumPaste; if (f) f.focus({ preventScroll: true }); }
   window.addEventListener('hashchange', openHelp); openHelp();
   document.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a[href="#report"]'); if (!a) return;
@@ -1005,7 +1032,7 @@
 
   function json(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   Promise.all(window.JFM_INDEX ? [window.JFM_INDEX, {}] : [json('/index.json'), json('/counts.json').catch(function () { return null; })]).then(function (got) {
-    D = got[0]; S = D.strings; N = window.JFM_INDEX ? D.counts : got[1] || D.counts; prepare(); applySources();
+    D = got[0]; S = D.strings; N = window.JFM_INDEX ? D.counts : got[1] || D.counts; prepare(); applySources(); headerTools();
     if (page === 'home' || page === 'explore') { homeStart(); tourStart(); }
     if (page === 'suggest') ideasStart();
     if (page === 'entry') { var id = current(), seen = arr('seen').filter(function (x) { return x !== id; }); seen.push(id); set('seen', seen.slice(-300), true); }

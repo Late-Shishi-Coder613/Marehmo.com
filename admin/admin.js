@@ -139,7 +139,7 @@
         r.fetched && el('label', { class: 'check' }, perm, el('span', {}, 'I have permission to use it', el('small', {}, 'Tick this only if it is your project or the author agreed. Applies straight away.'))),
         el('p', { class: 'actions' }, get, r.shown && r.md && btn('Copy into the write-up to edit', () => {
           if (!confirm('Add the README’s text to the end of your write-up and stop showing the original?')) return;
-          e.body = (e.body.trim() + `\n\n${r.md.trim()}\n\nAdapted from [the project’s README](https://github.com/${r.repo}/blob/HEAD/${r.path})${r.license ? ', license ' + r.license : ''}.`).trim();
+          e.body = (e.body.trim() + `\n\n${r.md.trim()}\n\nAdapted from [the project’s README](${/^gitlab:/.test(r.repo) ? `https://gitlab.com/${r.repo.slice(7)}/-` : `https://github.com/${r.repo}`}/blob/HEAD/${r.path})${r.license ? ', license ' + r.license : ''}.`).trim();
           e.hideReadme = true; dirty(); entry(e.id);
         })), msg);
     }

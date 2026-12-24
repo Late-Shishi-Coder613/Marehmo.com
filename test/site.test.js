@@ -230,7 +230,7 @@ test('the languages a visitor picks can be found in the index', () => {
 
 test('the home page shows what the site can do, also without JavaScript', () => {
   const d = store.initial(), home = () => render.routes(d).get('/')().body, tour = d.home.find(h => h.type === 'tour');
-  assert.strictEqual((home().match(/class="part"/g) || []).length, 4);
+  assert.strictEqual((home().match(/class="part"/g) || []).length, 3);
   for (const m of home().matchAll(/href="#([^"]+)"/g)) assert.ok(home().includes(`id="${m[1]}"`), 'nowhere to go: ' + m[1]);
   for (const x of tour.parts.find(x => x.show === 'filters').picks) { const f = d.fields.find(y => y.id === x.field); assert.ok(f && (f.type === 'bool' || f.options.some(o => o.id === x.option)), 'no such filter: ' + x.field); }
   assert.ok(!home().includes('cat-geek') && !home().includes('/c/geek-basics/'), 'a category that is off stays off the home page');
@@ -365,4 +365,28 @@ test('a sitemap and canonical links on the live address, only once it is set', (
   assert.ok(sm.includes('<loc>https://example.org/</loc>') && sm.includes('<loc>https://example.org/browse/</loc>'));
   assert.ok(!/settings\/|contact\/|index\.json|\.txt</.test(sm), 'leaves out pages not worth listing');
   assert.ok(r.get('/browse/')().body.includes('<link rel="canonical" href="https://example.org/browse/">'));
+});
+
+test('message emails: off without a password; nothing a visitor types can add mail headers', () => {
+  const mail = require('../src/mail');
+  assert.strictEqual(mail.on(), !!process.env.SMTP_PASSWORD);
+  const m = mail.compose({ id: 'x1', when: '2026-12-23T10:00:00Z', kind: 'way', page: '/p/find-a-way/accounts/', title: 'Accounts\r\nBcc: evil@example.org', text: 'שלום\n.\nhi', contact: 'a@b.co\r\nBcc: evil@example.org' }, 'https://example.org');
+  const head = m.split('\r\n\r\n')[0];
+  assert.ok(!/^Bcc:/mi.test(head), 'no injected header');
+  assert.ok(head.includes('From: MarehMo.com <bot@marehmo.com>') && head.includes('To: <admin@marehmo.com>'));
+  assert.ok(!head.includes('Reply-To'), 'a bad email is not used to reply to');
+  const body = Buffer.from(m.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+  assert.ok(body.includes('Type: Has a way') && body.includes('שלום') && body.includes('https://example.org/p/find-a-way/accounts/'));
+  assert.ok(mail.compose({ id: 'x2', when: 'w', kind: 'suggest', idea: 'x', contact: 'ok@b.co' }).includes('Reply-To: <ok@b.co>'));
+});
+
+test('READMEs from GitLab too: project addresses, file links and links to its own documents', () => {
+  const rm = require('../src/readme');
+  assert.strictEqual(rm.repoOf({ url: 'https://gitlab.com/Group/Sub/Proj/-/blob/main/README.md' }), 'gitlab:Group/Sub/Proj');
+  assert.strictEqual(rm.repoOf({ url: 'https://gitlab.com/explore/projects' }), '');
+  assert.strictEqual(rm.repoOf({ url: 'https://github.com/a/b' }), 'a/b');
+  assert.strictEqual(rm.blobUrl('gitlab:g/p', 'docs/x.md'), 'https://gitlab.com/g/p/-/blob/HEAD/docs/x.md');
+  assert.deepStrictEqual(rm.docLinks('<a href="https://gitlab.com/g/p/-/blob/main/docs/x.md">x</a><a href="https://gitlab.com/g/p/-/blob/main/a.rst">y</a>', 'gitlab:g/p'), ['docs/x.md']);
+  const html = rm.clean('<a href="docs/x.md">x</a>', 'gitlab:g/p', 'README.md');
+  assert.ok(html.includes('href="https://gitlab.com/g/p/-/blob/HEAD/docs/x.md"'));
 });

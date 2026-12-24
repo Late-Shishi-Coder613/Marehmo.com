@@ -1,5 +1,5 @@
 'use strict';
-// Fetches project READMEs from GitHub, cleans them, and keeps them in data/readmes/, one file per project.
+// Fetches project READMEs from GitHub or GitLab, cleans them, and keeps them in data/readmes/, one file per project.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -11,9 +11,20 @@ const repoOf = e => {
   for (const u of [(e.values || {}).source, e.url]) {
     const m = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#]|$)/i.exec(u || '');
     if (m && !/^\.+$/.test(m[1]) && !/^\.+$/.test(m[2])) return `${m[1]}/${m[2]}`;
+    // GitLab projects are kept as "gitlab:group/project" (groups can be nested).
+    const g = /^https?:\/\/(?:www\.)?gitlab\.com\/([\w.-]+(?:\/[\w.-]+)+?)(?:\.git)?(?:\/-\/.*|\/?[?#].*|\/?)$/i.exec(u || '');
+    if (g && !g[1].split('/').some(x => /^\.+$/.test(x)) && !/^(explore|users|groups|help|dashboard|search|-)\//i.test(g[1])) return `gitlab:${g[1].replace(/\.git$/i, "")}`;
   }
   return '';
 };
+const isLab = r => /^gitlab:/.test(r || '');
+const label = r => String(r || '').replace(/^gitlab:/, '');
+const webUrl = r => isLab(r) ? `https://gitlab.com/${label(r)}` : `https://github.com/${r}`;
+const blobUrl = (r, p) => `${webUrl(r)}${isLab(r) ? '/-' : ''}/blob/HEAD/${p || ''}`;
+const escRe0 = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Matches a link to a file in the project, at any branch; the file's path is the first group.
+const blobRe = r => `https://${isLab(r) ? 'gitlab' : 'github'}\\.com/${escRe0(label(r))}${isLab(r) ? '/-' : ''}/blob/[^/"#?]+/`;
+const host = r => isLab(r) ? 'GitLab' : 'GitHub';
 
 // Names the license from its own text. Anything not recognised counts as "ask first".
 function licenseName(text) {
@@ -51,7 +62,7 @@ const anchor = s => 'readme-' + s.replace(/^user-content-/, '').replace(/[^\p{L}
 // Allow-list cleaner: every tag is rebuilt from scratch, so nothing unexpected gets through.
 // Pictures become links, because filters block outside images and they may show people.
 function clean(html, repo, branchPath, opts = {}) {
-  const base = opts.base || `https://github.com/${repo}/blob/HEAD/${branchPath || ''}`;
+  const base = opts.base || blobUrl(repo, branchPath);
   const drop = opts.drop || DROP;
   const abs = u => { try { const x = new URL(u, base); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
   const out = [], open = [];
@@ -121,13 +132,14 @@ const allowed = r => !!(r && r.html && (r.license || r.permission));
 // Documents inside the repo that the README links to (and that they link to), kept as pages on this site.
 // Text only: code, folders, downloads and pictures stay links, so nothing big or fast-changing is stored.
 const DOC = /\.(md|markdown|mdown|mkd|rst|adoc|asciidoc|org|txt|textile|rdoc|creole|mediawiki|wiki)$/i;
+const MD = /\.(md|markdown|mdown|mkd)$/i; // GitLab documents are turned into pages as Markdown, so only those
 const LIMITS = { docs: 40, size: 1.5e6, total: 8e6 };
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function docLinks(html, repo) {
   const out = [];
-  for (const m of html.matchAll(new RegExp(`href="https://github\\.com/${escRe(repo)}/blob/[^/"#?]+/([^"#?]+)`, 'gi'))) {
+  for (const m of html.matchAll(new RegExp(`href="${blobRe(repo)}([^"#?]+)`, 'gi'))) {
     let p; try { p = decode(decodeURIComponent(m[1])); } catch { continue; }
-    if (DOC.test(p) && !/^(license|licence|copying)(\.|$)/i.test(p.split('/').pop())) out.push(p);
+    if ((isLab(repo) ? MD : DOC).test(p) && !/^(license|licence|copying)(\.|$)/i.test(p.split('/').pop())) out.push(p);
   }
   return out;
 }
@@ -154,10 +166,22 @@ async function api(p, onLimit) {
 }
 // Plain files do not count against the allowance. '' means the file does not exist; any other problem is an error.
 async function raw(repo, p) {
-  const r = await net.get(`https://raw.githubusercontent.com/${repo}/HEAD/${p.split('/').map(encodeURIComponent).join('/')}`, { headers: { 'User-Agent': 'readme-importer' } });
+  const f = p.split('/').map(encodeURIComponent).join('/');
+  const r = await net.get(isLab(repo) ? `${webUrl(repo)}/-/raw/HEAD/${f}` : `https://raw.githubusercontent.com/${repo}/HEAD/${f}`, { headers: { 'User-Agent': 'readme-importer' } });
   if (r.ok) return r.buf.toString('utf8');
   if (r.status === 404 || r.tooBig) return '';
-  throw Object.assign(new Error(`GitHub answered with error ${r.status}.`), { transient: true });
+  throw Object.assign(new Error(`${host(repo)} answered with error ${r.status}.`), { transient: true });
+}
+// GitLab only gives the Markdown itself, so GitHub's own Markdown service turns it into a page, exactly as GitHub shows READMEs.
+async function render(text) {
+  for (let n = 0; ; n++) {
+    let r;
+    try { r = await fetch('https://api.github.com/markdown', { method: 'POST', headers: Object.assign(heads('application/vnd.github+json'), { 'Content-Type': 'application/json' }), body: JSON.stringify({ text, mode: 'markdown' }), signal: AbortSignal.timeout(30000) }); }
+    catch { if (n < 2) continue; throw Object.assign(new Error('GitHub could not be reached.'), { transient: true }); }
+    if (r.ok) return r.text();
+    if (r.status === 429 || r.status === 403) throw new Limit('GitHub’s hourly limit was reached. Try again in an hour.');
+    if (r.status < 500 || n >= 2) throw Object.assign(new Error(`GitHub answered with error ${r.status}.`), { transient: true });
+  }
 }
 const hash = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 24);
 
@@ -177,7 +201,12 @@ async function fetchDocs(repo, real, readmeHtml, readmePath, oldDocs, onLimit) {
       const h = hash(text);
       if (old && old.hash === h) d = { ...old };
       else if (limited) throw new Limit();
-      else {
+      else if (isLab(repo)) {
+        if (text.length > LIMITS.size) { skipped++; continue; }
+        const html = clean(await render(text), repo, p);
+        if (!old || old.html !== html) changed++;
+        d = { path: p, title: titleOf(html, p), html, hash: h };
+      } else {
         const r = await api(`/repos/${real}/contents/${p.split('/').map(encodeURIComponent).join('/')}`, onLimit);
         if (r.status === 404) continue;
         if (r.tooBig || (r.ok && r.buf.length > LIMITS.size)) { skipped++; continue; }
@@ -207,7 +236,18 @@ async function update(repo, { onLimit } = {}) {
   const old = get(repo) || {};
   try {
     let real = repo, where = old.path, html = old.html, md = old.html && old.md ? await raw(repo, old.path) : '', changed = false;
-    if (!md || md.slice(0, 500000) !== old.md) {
+    if (isLab(repo) && (!md || md.slice(0, 500000) !== old.md)) {
+      const r = await net.get(`https://gitlab.com/api/v4/projects/${encodeURIComponent(label(repo))}`, { headers: { 'User-Agent': 'readme-importer' } });
+      const info = r.ok ? JSON.parse(r.buf.toString('utf8')) : {};
+      if (r.status === 404 || (r.ok && !info.readme_url)) return { ok: false, gone: true, errors: [old.html ? 'The project or its README is no longer on GitLab. The copy on this site was kept.' : 'This project has no README.'] };
+      if (!r.ok) return { ok: false, transient: true, errors: [`GitLab answered with error ${r.status}.`] };
+      where = decode(decodeURIComponent(info.readme_url.replace(/^.*?\/-\/blob\/[^/]+\//, '')));
+      md = await raw(repo, where);
+      if (md.length > LIMITS.size) return { ok: false, errors: ['This README is too large.'] };
+      html = clean(await render(md), repo, where);
+      if (!html.replace(/<[^>]+>/g, '').trim() && old.html) return { ok: false, errors: ['The README came back empty, so the copy on this site was kept.'] };
+      changed = html !== old.html;
+    } else if (!md || md.slice(0, 500000) !== old.md) {
       const r = await api(`/repos/${repo}/readme`, onLimit);
       if (r.status === 404) return { ok: false, gone: true, errors: [old.html ? 'The project or its README is no longer on GitHub. The copy on this site was kept.' : 'This project has no README.'] };
       if (r.tooBig) return { ok: false, errors: ['This README is too large.'] };
@@ -239,11 +279,11 @@ async function update(repo, { onLimit } = {}) {
   } catch (err) {
     if (err.stopped) throw err;
     if (err instanceof Limit) return { ok: false, limit: true, errors: [err.message] };
-    if (err.transient) return { ok: false, transient: true, errors: ['GitHub could not be reached properly. The copy on this site was kept.'] };
+    if (err.transient) return { ok: false, transient: true, errors: [`${host(repo)} could not be reached properly. The copy on this site was kept.`] };
     throw err;
   }
 }
 // With permission no license copy is needed, and license files often carry the author's real name.
 async function permit(repo, yes) { let r = get(repo); if (!r) return { ok: false, errors: ['Fetch the README first.'] }; put(Object.assign({}, r, { permission: !!yes, licenseText: yes ? '' : r.licenseText })); return yes ? { ok: true, readme: get(repo) } : update(repo); }
 
-module.exports = { DROP, decode, repoOf, get, allowed, update, permit, clean, licenseName, anchor, docLinks, version: () => version };
+module.exports = { DROP, decode, repoOf, isLab, label, webUrl, blobUrl, blobRe, get, allowed, update, permit, clean, licenseName, anchor, docLinks, version: () => version };

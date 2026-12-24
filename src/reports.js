@@ -22,6 +22,7 @@ function add(b, { own = false } = {}) {
   if ((!own && recent.length >= PER_MINUTE) || l.filter(x => !x.done).length >= MAX) return { ok: false, errors: ['Too many messages right now. Please try again in a few minutes.'] };
   if (!own) recent.push(Date.now());
   l.push(r); write(l);
+  if (!own) { let site = ''; try { site = (require('./store').load().settings.siteUrl || '').replace(/\/+$/, ''); } catch (e) {} require('./mail').send(r, site); }
   return { ok: true };
 }
 function change(id, what) {
