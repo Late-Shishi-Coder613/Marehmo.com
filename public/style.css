@@ -343,3 +343,13 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 @media (max-width:56em){.board .ideas{max-height:65vh}}
 /* Read out by screen readers, not shown. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Phones: more air, and on entry pages the Details box comes straight after the write-up, before alternatives. */
+@media (max-width:40em){.wrap{padding-left:1.3rem;padding-right:1.3rem}body{line-height:1.6}
+.card{padding:1.1rem 3rem 1.15rem 1.1rem;gap:.6rem}.card p{margin-top:.3rem;font-size:.97rem;line-height:1.55}.card-meta{gap:.4rem}.card .star{top:1.1rem}
+.lead{margin:.8rem 0 1.4rem}.actions{gap:.8rem;margin-bottom:1rem}.entry-head .url{margin:.8rem 0 1.2rem}.entry-cols{gap:1.8rem}
+.entry-main>p,.prose p{margin:0 0 1.1rem}.linked{margin-top:2.6rem}.linked h2{margin-bottom:1rem}.home-sec{margin-top:3rem}
+.facts{padding:1.2rem 1.2rem}.facts dl div{grid-template-columns:7.4rem minmax(0,1fr);padding:.6rem 0}
+.entry-cols>.entry-main{display:contents}.entry-cols>.facts{order:1}.entry-main>.linked{order:2;margin-top:.8rem}.entry-main>.readme.docs{margin-bottom:0}
+.hid-part{display:block;margin:.15rem 0}.sep{display:none}}
+@media (max-width:40em){.top{transition:transform .2s ease}.top.top-away{transform:translateY(-100%)}}
+@media (max-width:40em) and (prefers-reduced-motion:reduce){.top{transition:none}}

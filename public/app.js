@@ -227,6 +227,22 @@
   function look() { ['theme', 'density', 'size', 'view'].forEach(function (k) { document.documentElement.setAttribute('data-' + k, get(k)); }); }
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  // Phones: the top bar slides away while scrolling down and comes back on any scroll up.
+  // It stays while someone is typing in it or has its languages menu open.
+  function hideTopOnPhones() {
+    var top = document.querySelector('.top'), phone = window.matchMedia && matchMedia('(max-width:40em)'), last = window.scrollY, due = false;
+    if (!top || !phone) return;
+    function check() {
+      due = false;
+      var y = window.scrollY, d = y - last, busy = top.contains(document.activeElement) || !!top.querySelector('.lang-menu:not([hidden])');
+      if (!phone.matches || y < 120 || busy) top.classList.remove('top-away');
+      else if (d > 8) top.classList.add('top-away');
+      else if (d < -6) top.classList.remove('top-away');
+      if (Math.abs(d) > 6 || y < 120) last = y;
+    }
+    window.addEventListener('scroll', function () { if (due) return; due = true; (window.requestAnimationFrame || setTimeout)(check); }, { passive: true });
+    top.addEventListener('focusin', function () { top.classList.remove('top-away'); });
+  }
   function el(tag, props, kids) {
     var n = document.createElement(tag);
     Object.keys(props || {}).forEach(function (k) {
@@ -805,9 +821,8 @@
         // With nothing else on the page, say it loudly instead of “nothing matches”.
         if (none) { gone.appendChild(el('p', {}, [hid[x[0]] + ' ' + x[1] + ' ', el('button', { type: 'button', 'class': 'btn', 'data-tip': S.tipShow, text: S.show, 'aria-label': S.show + ': ' + x[1], onclick: show })])); return; }
         if (lost === x[0]) { n.insertBefore(el('p', { 'class': 'lost' }, [S.bestHidden + ' (' + hid[x[0]] + ' ' + x[1] + ') ', el('button', { type: 'button', 'class': 'btn', 'data-tip': S.tipShow, text: S.show, 'aria-label': S.show + ': ' + x[1], onclick: show })]), n.firstChild); return; }
-        if (p.childNodes.length) p.appendChild(document.createTextNode(' · '));
-        p.appendChild(document.createTextNode(hid[x[0]] + ' ' + x[1] + ' '));
-        p.appendChild(el('button', { type: 'button', 'class': 'linkish', 'data-tip': S.tipShow, text: S.show, 'aria-label': S.show + ': ' + x[1], onclick: show }));
+        if (p.childNodes.length) p.appendChild(el('span', { 'class': 'sep', 'aria-hidden': 'true', text: ' · ' }));
+        p.appendChild(el('span', { 'class': 'hid-part' }, [hid[x[0]] + ' ' + x[1] + ' ', el('button', { type: 'button', 'class': 'linkish', 'data-tip': S.tipShow, text: S.show, 'aria-label': S.show + ': ' + x[1], onclick: show })]));
       });
       gone.hidden = !(none && total); $('#nothing').hidden = none && total > 0;
       if (!gone.hidden) gone.insertBefore(el('h2', { text: total === 1 ? S.goneOne : S.goneMany.replace('{n}', total) }), gone.firstChild);
@@ -1032,7 +1047,7 @@
 
   function json(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   Promise.all(window.JFM_INDEX ? [window.JFM_INDEX, {}] : [json('/index.json'), json('/counts.json').catch(function () { return null; })]).then(function (got) {
-    D = got[0]; S = D.strings; N = window.JFM_INDEX ? D.counts : got[1] || D.counts; prepare(); applySources(); headerTools();
+    D = got[0]; S = D.strings; N = window.JFM_INDEX ? D.counts : got[1] || D.counts; prepare(); applySources(); headerTools(); hideTopOnPhones();
     if (page === 'home' || page === 'explore') { homeStart(); tourStart(); }
     if (page === 'suggest') ideasStart();
     if (page === 'entry') { var id = current(), seen = arr('seen').filter(function (x) { return x !== id; }); seen.push(id); set('seen', seen.slice(-300), true); }
