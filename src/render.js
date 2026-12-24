@@ -226,7 +226,7 @@ const homePage = c => {
   const l = c.doc.home.filter(h => !h.hidden), at = l.findIndex(h => h.type === 'tour' && sections(c, [h])), first = at < 0 ? l : l.slice(0, at);
   return page(c, { kind: 'home', path: '/', body: `<div class="first">${sections(c, first)}${at < 0 ? '' : `<a class="cue" href="#${esc(l[at].id)}-1">${esc(c.S.scrollCue)}</a>`}</div>${at < 0 ? '' : `${sections(c, [l[at]])}<div class="last">${sections(c, l.slice(at + 1))}</div>`}` });
 };
-const explorePage = c => page(c, { kind: 'explore', path: '/explore/', title: (c.doc.menu.find(m => m.url === '/explore/') || { label: 'Explore' }).label, body: `<div class="explore">${sections(c, c.doc.explore)}</div>` });
+const explorePage = c => page(c, { kind: 'explore', path: '/explore/', title: (c.doc.menu.find(m => m.url === '/explore/') || { label: 'Explore' }).label, body: `<h1 class="sr-only">${esc((c.doc.menu.find(m => m.url === '/explore/') || { label: 'Explore' }).label)}</h1><div class="explore">${sections(c, c.doc.explore)}</div>` });
 const ideasPage = c => {
   const l = ideaList();
   return page(c, { kind: 'suggest', path: '/suggest/', title: c.S.suggest, body: `<div class="ideas-cols"><div class="ask"><h1>${esc(c.S.suggestTitle)}</h1><p class="lead">${esc(c.S.suggestIntro)}</p><p class="muted small">${esc(c.S.ownWords)} <a href="/p/find-a-way/">${esc(c.S.ownWordsWhy)}</a></p>${feedbackForm(c, { path: '/suggest/', title: c.S.suggest }, 'suggest')}</div>

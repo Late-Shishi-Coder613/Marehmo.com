@@ -204,7 +204,8 @@ test('the AI search only ever adds to the normal search', async () => {
     mode = 'broken'; assert.strictEqual((await post(4871, 'a')).status, 503);
     const n = asked.length; assert.strictEqual((await post(4871, 'a')).status, 503); assert.strictEqual(asked.length, n, 'leaves a broken AI alone for a moment');
     await new Promise(r => setTimeout(r, 3100));
-    mode = 'slow'; const t = Date.now(); assert.strictEqual((await post(4871, 'a')).status, 503); assert.ok(Date.now() - t < 3000, 'gives up quickly');
+    mode = 'slow'; const tok = await solved(4871), t = Date.now(); // the stopwatch starts after the puzzle, which is slower when other tests run at once
+    assert.strictEqual((await fetch('http://127.0.0.1:4871/find', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proof': tok }, body: JSON.stringify({ q: 'a' }) })).status, 503); assert.ok(Date.now() - t < 3000, 'gives up quickly');
     assert.strictEqual((await fetch('http://127.0.0.1:4871/browse/')).status, 200);
   } finally { servers.forEach(c => c.kill()); fake.closeAllConnections(); fake.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -414,4 +415,11 @@ test('the Unlicense counts as a license, even though it mentions “non-commerci
   const rm = require('../src/readme');
   assert.strictEqual(rm.licenseName('This is free and unencumbered software released into the public domain.\n\nAnyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.'), 'Unlicense');
   assert.strictEqual(rm.licenseName('Free for personal use only. Non-commercial.'), '');
+});
+
+test('README links to a heading in another alphabet still find it', () => {
+  const rm = require('../src/readme');
+  const h = rm.clean('<h2 id="user-content-opções">Opções</h2><a href="#op%C3%A7%C3%B5es">x</a><a href="#bad%zz">y</a>', 'a/b', 'README.md');
+  const id = (h.match(/id="([^"]+)"/) || [])[1];
+  assert.ok(id && h.includes(`href="#${id}"`), h);
 });

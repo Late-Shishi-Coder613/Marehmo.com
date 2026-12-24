@@ -58,7 +58,9 @@ const DROP = new Set(['script', 'style', 'svg', 'template', 'iframe', 'object', 
 const BADGE = /shields\.io|badge|travis-ci|codecov|opencollective|contrib\.rocks|star-history|repobeats|ko-fi|buymeacoffee|visitor|hits\.|trendshift/i;
 const decode = s => s.replace(/&(amp|lt|gt|quot|apos|#39|#x[0-9a-f]+|#\d+);/gi, (_, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[n.toLowerCase()] || (n[0] === '#' ? String.fromCodePoint(Math.min(0x10ffff, n[1].toLowerCase() === 'x' ? parseInt(n.slice(2), 16) : +n.slice(1)) || 32) : '')));
 const attrs = s => { const o = {}; for (const m of s.matchAll(/([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) o[m[1].toLowerCase()] = decode(m[2] ?? m[3] ?? m[4] ?? ''); return o; };
-const anchor = s => 'readme-' + s.replace(/^user-content-/, '').replace(/[^\p{L}\p{N}_-]/gu, '-');
+// Links to headings often come percent-encoded (#op%C3%A7%C3%B5es) while the heading's id is the word itself.
+const undo = s => { try { return decodeURIComponent(s); } catch { return s; } };
+const anchor = s => 'readme-' + undo(s).replace(/^user-content-/, '').replace(/[^\p{L}\p{N}_-]/gu, '-');
 
 // Allow-list cleaner: every tag is rebuilt from scratch, so nothing unexpected gets through.
 // Pictures become links, because filters block outside images and they may show people.
