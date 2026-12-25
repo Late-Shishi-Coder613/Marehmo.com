@@ -130,6 +130,7 @@ const strings = {
   offlineLabel: 'Works without internet',
   offlineAsk: 'Use this site without internet too? Uses about {mb} MB.',
   heldOffline: 'A copy of the site, for using it without internet',
+  heldBarClosed: 'That you closed the offline bar, so it doesn’t come back',
   heldWaiting: 'Likes, answers or messages waiting to be sent',
   offlineMore: 'How it works',
   offlineNo: 'No thanks, don’t ask again',
@@ -373,6 +374,8 @@ I’m not asking or begging for your money. But if you appreciate the site and w
 Your settings, the things you liked, your filter answers, the searches you saved, which pages you opened and how many times we asked you before opening JTech Forums. They are kept in your browser, only if you said yes, and they are never sent to us as a list. The button above deletes them.
 
 If you say no, the site remembers only that you said no, until you close the browser, so that it doesn’t keep asking.
+
+If you close the bar that offers “Works without internet”, your browser remembers that you closed it, so it doesn’t come back. You asked for that, so it happens without the question above.
 
 If you turn on “Works without internet”, your browser also keeps a copy of the site’s pages, plus any likes, filter answers or messages you made while offline until they have been sent. You asked for that, so it happens without the question above. Turn it off on the Settings page and all of it is deleted.
 

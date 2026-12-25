@@ -153,15 +153,26 @@
   var sizeOnce = null;
   function offSize() { if (!sizeOnce) sizeOnce = fetch('/offline.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (m) { return m.mb || 3; }); return sizeOnce; }
   function offHelp() { var t = el('span', { text: S.offlineHelp.replace('{mb}', '3') + ' ' }); offSize().then(function (mb) { t.textContent = S.offlineHelp.replace('{mb}', mb) + ' '; }, function () { /* keep the guess */ }); return t; }
+  // The offline bar shows only on the home page, and only when someone arrives from outside the site (a link, a search
+  // engine or the address typed in), not on a refresh or when coming back from another page here. Nothing is stored for that:
+  // the browser passes the previous page inside this site only (Referrer-Policy: same-origin). Pressing × is remembered on the
+  // device without asking, because the visitor asked for it (PECR's exemption for a choice the visitor made); "Forget everything" clears it.
+  var BAR_NO = 'marehmo:offline-bar-closed';
+  function barClosed() { try { return !!localStorage.getItem(BAR_NO); } catch (e) { return false; } }
+  function freshVisit() {
+    var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) return false;
+    try { return !document.referrer || new URL(document.referrer).host !== location.host; } catch (e) { return true; }
+  }
   function offBar() {
-    if (!OFF.can || OFF.on || get('offlineBarNo') || page === 'settings' || $('#offline-bar')) return;
+    if (!OFF.can || OFF.on || get('offlineBarNo') || barClosed() || page !== 'home' || !freshVisit() || $('#offline-bar')) return;
     offSize().then(function (mb) {
       if (OFF.on) return;
       var bar = el('div', { id: 'offline-bar', role: 'region', 'aria-label': S.offlineLabel });
       function shut() { if (bar.parentNode) bar.parentNode.removeChild(bar); }
       bar.appendChild(el('div', { 'class': 'wrap' }, [el('span', { text: S.offlineAsk.replace('{mb}', mb) })].concat(offSwitch(function (on) { if (on) setTimeout(shut, 4000); }), [
         el('a', { href: '/p/about/#using-it-without-internet', text: S.offlineMore }),
-        el('button', { type: 'button', 'class': 'linkish off-close', 'aria-label': S.offlineNo, title: S.offlineNo, text: '×', onclick: function () { set('offlineBarNo', true, true); shut(); } })])));
+        el('button', { type: 'button', 'class': 'linkish off-close', 'aria-label': S.offlineNo, title: S.offlineNo, text: '×', onclick: function () { try { localStorage.setItem(BAR_NO, '1'); } catch (e) { /* storage is off */ } shut(); } })])));
       var top = $('header.top'); document.body.insertBefore(bar, top || document.body.firstChild);
     })['catch'](function () { /* no offline list here: an exported copy */ });
   }
@@ -177,7 +188,7 @@
     var b = $('#keep'); if (b) b.parentNode.removeChild(b);
     privacyStart(); if (page === 'settings' && D) settingsStart();
   }
-  function forget() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
+  function forget() { try { localStorage.removeItem(KEY); localStorage.removeItem(BAR_NO); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
   // Header: flip light and dark, and pick languages, without going to Settings. Runs once the site's data has arrived.
   function headerTools() {
     var flip = $('[data-flip]'), lb = $('[data-langs]'), lf = field(D.languageField);
@@ -213,13 +224,14 @@
     var NAMES = { stars: S.heldLikes, votes: S.heldVotes, answers: S.heldAnswers, saved: S.heldSearches, seen: S.heldSeen, forumAsked: S.heldAsked }, held = Object.keys(store).filter(function (k) { var v = store[k]; return k !== 'keep' && v != null && !(typeof v === 'object' && !Object.keys(v).length); }), other = held.filter(function (k) { return !NAMES[k]; }).length;
     var l = held.filter(function (k) { return NAMES[k]; }).map(function (k) { return NAMES[k] + ': ' + (typeof store[k] === 'number' ? store[k] : Object.keys(store[k]).length); }); if (other) l.push(S.heldSettings + ': ' + other);
     if (!store.keep) l = [];
+    if (barClosed()) l.push(S.heldBarClosed);
     if (OFF.on) { l.push(S.heldOffline); if (queue().length) l.push(S.heldWaiting + ': ' + queue().length); }
     box.hidden = false; box.textContent = '';
     box.appendChild(el('h2', { text: S.deviceTitle }));
     box.appendChild(el('p', { role: 'status', text: l.length ? S.deviceHolds : store.keep ? S.deviceYes : S.deviceNo }));
     if (l.length) box.appendChild(el('ul', {}, l.map(function (t) { return el('li', { text: t }); })));
     box.appendChild(el('p', { 'class': 'actions' }, [
-      store.keep || OFF.on ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : null,
+      store.keep || OFF.on || barClosed() ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : null,
       store.keep ? null : el('button', { type: 'button', 'class': 'btn', text: S.keepYes, onclick: function () { keep(true); } }),
       store.keep && l.length ? el('button', { type: 'button', 'class': 'btn ghost', text: S.saveMine, 'data-tip': S.tipSaveFile, onclick: saveFile }) : null]));
   }

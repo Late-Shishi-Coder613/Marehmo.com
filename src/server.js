@@ -33,7 +33,7 @@ const accessOk = ADMIN_HOST && ACCESS_TEAM && ACCESS_AUD ? access.make({ team: A
 const ROOT = path.join(__dirname, '..');
 const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/img/logo-32.png': 'public/img/logo-32.png', '/img/logo-64.png': 'public/img/logo-64.png', '/img/logo-180.png': 'public/img/logo-180.png', '/img/logo-192.png': 'public/img/logo-192.png', '/img/logo-512.png': 'public/img/logo-512.png', '/img/share.jpg': 'public/img/share.jpg', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
+const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" };
 
 // Messages sent without JavaScript: at most NO_PROOF a minute, for everybody together.
