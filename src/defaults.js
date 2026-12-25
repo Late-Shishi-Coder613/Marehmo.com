@@ -261,7 +261,7 @@ const fields = [
   { id: 'price', label: 'Price', tip: 'Whether you have to pay.', type: 'choice', filter: true, card: false, page: true, options: [
     opt('free', 'Free', { tip: 'Costs nothing.' }), opt('freemium', 'Free with paid extras', { tip: 'The main part is free, and some extras cost money.' }), opt('paid', 'Paid', { tip: 'Costs money.', paid: true })] },
   { id: 'price-note', label: 'Price details', tip: 'What it costs.', type: 'text', filter: false, card: false, page: true },
-  { id: 'bochur', label: 'Made by a bochur', tip: 'A bochur built it.', type: 'bool', filter: true, card: true, page: true },
+  { id: 'bochur', label: 'Heimish gemacht', tip: 'Made by someone heimish.', type: 'bool', filter: true, card: true, page: true },
   { id: 'jewish', label: 'Made for Yidden', tip: 'Built especially for Yidden, and not a general tool.', type: 'bool', filter: true, card: false, page: true, help: 'No means it is a general tool.' },
   { id: 'offline', label: 'Works offline', tip: 'Works without internet once you have it.', type: 'bool', filter: true, card: false, page: true },
   { id: 'open', label: 'Open source', tip: 'Anyone may read the code, check it and build on it.', type: 'bool', filter: true, card: false, page: true },
@@ -365,7 +365,7 @@ To stop, turn it off on the Settings page and the copy is deleted. On an iPhone,
 
 ## Helping with the costs
 
-I’m not asking or begging for your money. But if you appreciate the site and want to help cover its costs, I’d appreciate a small donation: [Buy me a coffee](https://buymeacoffee.com/late.shishi.coder613).` },
+I’m not asking or begging for your money. But if you appreciate the site and want to help cover its costs, I’d appreciate it if you could [buy me a beer](https://buymeacoffee.com/late.shishi.coder613).` },
   { id: 'privacy', title: 'Your privacy', body: `We don’t want to know who you are. There are no accounts, no adverts and nothing that follows you around.
 
 ## What stays on your device

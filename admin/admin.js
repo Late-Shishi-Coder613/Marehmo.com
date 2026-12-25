@@ -244,7 +244,7 @@
     const flag = (o, k, l) => el('label', {}, el('input', { type: 'checkbox', checked: !!o[k], onchange: e => { if (e.target.checked) o[k] = true; else delete o[k]; dirty(); } }), l);
     const used = inUse(f);
     show(back('fields', 'All details'), el('h1', {}, f.label),
-      box('', text(f, 'label', 'Name', 'For example “Made by a bochur”.', inUse(f) ? {} : follow(f, 'fields', 'fields', 'detail')),
+      box('', text(f, 'label', 'Name', 'For example “Heimish gemacht”.', inUse(f) ? {} : follow(f, 'fields', 'fields', 'detail')),
         used ? el('p', { class: 'muted' }, `Type: ${TYPES.find(t => t[0] === f.type)[1]}. It can’t be changed while ${plural(used, 'entry')} use it.`) : select(f, 'type', 'Type', TYPES, '', () => { if (['choice', 'multi', 'matrix'].includes(f.type)) f.options = f.options || []; redraw(); }),
         text(f, 'help', 'Help text', 'Optional. Visitors see this under the filter.'), text(f, 'tip', 'Explanation on hover', 'Optional. Shown when the mouse rests on this detail. Say what it means in plain words.')),
       box('Where it shows', check(f, 'filter', 'Use as a filter', 'Visitors can pick only, not, or any.'), check(f, 'card', 'Show in lists', 'A small label on each entry. Yes/No details only show when the answer is yes.'), check(f, 'page', 'Show on entry pages'), check(f, 'hidden', 'Hide completely', 'Keeps the information but removes it from the site.')),
