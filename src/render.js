@@ -262,7 +262,15 @@ function value(c, f, v) {
   return list(v).map(esc).join(', ');
 }
 
-const makerOf = e => String((e.values || {}).maker || '').trim() || (r => r ? readmes.label(r).split('/')[0] : '')(readmes.repoOf(e));
+// The maker: the entry's own "Made by" box, or else the account in its GitHub/GitLab code link. Settings → "Maker names"
+// can give an account a nicer name ("TripleU613 = TripleU", one per line), so it shows that way everywhere.
+let makerNames = { text: null, map: new Map() };
+const makerName = (doc, raw) => {
+  const t = String((doc && doc.settings && doc.settings.makerNames) || '');
+  if (makerNames.text !== t) makerNames = { text: t, map: new Map(t.split('\n').map(l => l.split('=')).filter(x => x.length === 2 && x[0].trim() && x[1].trim()).map(([a, b]) => [a.trim().toLowerCase(), b.trim()])) };
+  return makerNames.map.get(raw.toLowerCase()) || raw;
+};
+const makerOf = (e, doc) => makerName(doc, String((e.values || {}).maker || '').trim() || (r => r ? readmes.label(r).split('/')[0] : '')(readmes.repoOf(e)));
 const licenseId = repo => repo.toLowerCase().replace(/[^a-z0-9.-]+/g, '--');
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Links to the project's own documents point at our copies, so a filtered visitor never has to leave the site.
@@ -299,8 +307,8 @@ function entryPage(c, e) {
   // If A is an alternative to B, then B is one to A, even if only one of them says so. The ones picked for this page come first.
   const linked = c.fields.filter(f => f.page && f.type === 'entries').map(f => { const own = list(e.values[f.id]).map(id => c.byId.get(id)).filter(Boolean); return [f, own.concat(plain(c, c.entries).filter(x => x.id !== e.id && !own.includes(x) && list(x.values[f.id]).includes(e.id)))]; }).filter(x => x[1].length);
   // More by the same maker: from the backend's "Made by" box, or else the account in the code link (github.com/<maker>/…).
-  const maker = makerOf(e), mk = maker.toLowerCase();
-  const byMaker = mk ? plain(c, c.entries).filter(x => x.id !== e.id && makerOf(x).toLowerCase() === mk) : [];
+  const maker = makerOf(e, c.doc), mk = maker.toLowerCase();
+  const byMaker = mk ? plain(c, c.entries).filter(x => x.id !== e.id && makerOf(x, c.doc).toLowerCase() === mk) : [];
   const used = new Set([e.id].concat(...linked.map(x => x[1].map(y => y.id)), byMaker.map(x => x.id)));
   const related = plain(c, c.entries, e.cats[0]).filter(x => !used.has(x.id) && x.cats[0] === e.cats[0]).slice(0, 6);
   const cats = e.cats.map(id => c.cats.find(k => k.id === id)).filter(Boolean);

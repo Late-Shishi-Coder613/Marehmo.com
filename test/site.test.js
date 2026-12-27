@@ -400,6 +400,10 @@ test('“More by” lists other entries from the same maker: the code link, or t
   assert.ok(page.includes('<h2>More by SomeMaker</h2>'));
   const sec = page.split('by-maker')[1].split('</section>')[0];
   assert.ok(sec.includes(`/e/${b.id}/`) && sec.includes(`/e/${x.id}/`) && !sec.includes(`/e/${a.id}/`));
+  d.settings.makerNames = 'nobody = X\nSOMEMAKER = Some Maker';
+  const named = render.routes(d).get(`/e/${a.id}/`)().body;
+  assert.ok(named.includes('<h2>More by Some Maker</h2>') && named.split('by-maker')[1].split('</section>')[0].includes(`/e/${x.id}/`), 'Maker names renames an account everywhere');
+  delete d.settings.makerNames;
   delete x.values.maker; b.values.source = ''; a.values.source = 'https://github.com/alone/one';
   assert.ok(!render.routes(d).get(`/e/${a.id}/`)().body.includes('by-maker'), 'nothing to show, no section');
 });
