@@ -21,6 +21,9 @@ services:
       ADMIN_HOST: ${ADMIN_HOST:-}
       CF_ACCESS_TEAM: ${CF_ACCESS_TEAM:-}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      # Counting visits (see src/stats.js and the privacy page). Off unless both are set in .env.
+      STATS_URL: ${STATS_URL:-}
+      STATS_SITE: ${STATS_SITE:-}
       # Remove this line to switch the AI search off. The normal search keeps working.
       AI_URL: http://ai:4620
     networks: [default, inside]

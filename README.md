@@ -23,8 +23,9 @@ This repo is the code behind the site. The list itself isn't here: to add or fix
 
 ## Privacy
 
-- No accounts, no cookies, no analytics, no third-party scripts or fonts.
-- IP addresses aren't looked at or saved by the code.
+- No accounts, no cookies, no third-party scripts or fonts.
+- Visit counts only, on our own server (self-hosted [Rybbit](https://github.com/rybbit-io/rybbit), off unless `STATS_URL` and `STATS_SITE` are set; `src/stats.js`). Every page view gets a new random id, so views are never linked to a person. No search words. Visitors can switch it off on the privacy page; Global Privacy Control and Do Not Track are respected.
+- IP addresses are never saved. The only place one is passed on is to the visit counter, for a rough location, and it doesn't store them.
 - Settings and likes stay in your browser, and only if you say yes.
 - Likes, votes and filter answers are stored as totals, never per person.
 - Likes, messages and AI searches need a small proof-of-work puzzle instead of tracking anyone to stop abuse (`src/proof.js`).

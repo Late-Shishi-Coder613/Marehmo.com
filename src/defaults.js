@@ -131,6 +131,14 @@ const strings = {
   offlineAsk: 'Use this site without internet too? Uses about {mb} MB.',
   heldOffline: 'A copy of the site, for using it without internet',
   heldBarClosed: 'That you closed the offline bar, so it doesn’t come back',
+  heldNoCount: 'That you don’t want your visits counted',
+  countTitle: 'Counting visits',
+  countYes: 'Visits from this browser are counted, with nothing that says who you are (see “Counting visits” below).',
+  countNo: 'Visits from this browser are not counted, because you said so.',
+  countBrowserNo: 'Visits from this browser are not counted, because your browser asks websites not to track it.',
+  countStop: 'Don’t count my visits',
+  countStart: 'Count my visits again',
+  tipCountStop: 'Stops counting your visits on this browser. Your browser remembers that you said no.',
   heldWaiting: 'Likes, answers or messages waiting to be sent',
   offlineMore: 'How it works',
   offlineNo: 'No thanks, don’t ask again',
@@ -377,6 +385,8 @@ If you say no, the site remembers only that you said no, until you close the bro
 
 If you close the bar that offers “Works without internet”, your browser remembers that you closed it, so it doesn’t come back. You asked for that, so it happens without the question above.
 
+If you press “Don’t count my visits” at the top of this page, your browser remembers that, so your visits aren’t counted. You asked for that, so it happens without the question above. “Count my visits again” undoes it.
+
 If you turn on “Works without internet”, your browser also keeps a copy of the site’s pages, plus any likes, filter answers or messages you made while offline until they have been sent. You asked for that, so it happens without the question above. Turn it off on the Settings page and all of it is deleted.
 
 ## What we keep
@@ -389,9 +399,26 @@ Apart from that optional box, please don’t put names, phone numbers or anythin
 
 ## What we don’t keep
 
-- Your IP address. Our own program doesn’t look at it or save it.
+- Your IP address. We never save it. Only the visit counter looks at it, to work out roughly where a visit came from (see below), and it doesn’t keep it either.
 - What you search for. Searches are worked out in your browser and on our own computer, and then they are gone.
-- Which pages you read.
+- Anything that links your visits together. We can see that a page was opened, never that the same person opened it, or came back.
+
+## Counting visits
+
+We count visits, so we know which pages and entries are useful and which aren’t. The counting runs on our own computer, with [Rybbit](https://github.com/rybbit-io/rybbit), and nobody else gets the numbers.
+
+Each time you open a page here, or follow a link from here to another website, your browser tells our counter:
+
+- the page, and the link you followed, if any
+- the website that sent you here, if any
+- your browser, system, screen size and language
+- roughly where you are (country, region and city), worked out from your IP address. The address itself isn’t saved.
+
+Search words are never sent. Each page you open gets a new random number, so even we can’t tell which visits came from the same person, or whether you came back. All we see are totals, like “this page was opened 40 times from London this week”. We keep the totals for as long as the site runs.
+
+Don’t want to be counted? Press “Don’t count my visits” at the top of this page. If your browser sends Global Privacy Control or Do Not Track, you aren’t counted at all.
+
+UK law (PECR, as changed in 2025) allows counting like this without asking first, because it is only for statistics to make the site better, and you can say no at any time.
 
 ## Cloudflare
 
@@ -401,7 +428,7 @@ When you follow a link to another website, that website has its own rules.
 
 ## Your rights
 
-This site is run from the UK and follows UK data protection law, including the UK GDPR. We use messages because we have a fair reason to: running the site and making it better. The law calls this “legitimate interests”.
+This site is run from the UK and follows UK data protection law, including the UK GDPR. We use messages and visit counts because we have a fair reason to: running the site and making it better. The law calls this “legitimate interests”.
 
 You can ask to see what we have about you, to have it corrected or deleted, or tell us to stop using it. Use the [contact page](/contact/) and say roughly when you wrote and what about, because that is the only way we can find it.
 

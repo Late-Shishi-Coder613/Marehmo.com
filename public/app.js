@@ -188,7 +188,29 @@
     var b = $('#keep'); if (b) b.parentNode.removeChild(b);
     privacyStart(); if (page === 'settings' && D) settingsStart();
   }
-  function forget() { try { localStorage.removeItem(KEY); localStorage.removeItem(BAR_NO); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
+  function forget() { try { localStorage.removeItem(KEY); localStorage.removeItem(BAR_NO); localStorage.removeItem(NO_COUNT); sessionStorage.removeItem(NO); } catch (e) { /* storage is off */ } store = {}; look(); if (D) dress(document); privacyStart(); if (OFF.on) offOff().then(privacyStart, privacyStart); }
+  // Counting visits (see "Counting visits" on the privacy page): the page, or the outside link opened, with no search
+  // words and nothing that says who. Not on copies of the site, not after "Don't count my visits", and not when the
+  // browser asks sites not to track (Global Privacy Control or Do Not Track).
+  var NO_COUNT = 'marehmo:no-count';
+  function countRefused() { try { return !!localStorage.getItem(NO_COUNT); } catch (e) { return false; } }
+  function browserSaysNo() { return !!navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1'; }
+  function counted() { return !window.JFM_INDEX && location.protocol !== 'file:' && !countRefused() && !browserSaysNo(); }
+  function count(o) {
+    if (!counted() || !navigator.sendBeacon) return;
+    o.p = location.pathname; o.t = document.title; o.r = document.referrer || '';
+    o.w = window.screen ? screen.width : 0; o.h = window.screen ? screen.height : 0; o.l = navigator.language || '';
+    try { navigator.sendBeacon('/count', new Blob([JSON.stringify(o)], { type: 'text/plain' })); } catch (e) { /* not counted, that's all */ }
+  }
+  function countOutside(ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+    if (!a || !/^https?:$/.test(a.protocol) || a.hostname === location.hostname || (ev.type === 'auxclick' && ev.button !== 1)) return;
+    count({ o: a.href, x: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200) });
+  }
+  function setCounting(yes) { try { if (yes) localStorage.removeItem(NO_COUNT); else localStorage.setItem(NO_COUNT, '1'); } catch (e) { /* storage is off */ } privacyStart(); }
+  count({});
+  document.addEventListener('click', countOutside, true);
+  document.addEventListener('auxclick', countOutside, true);
   // Header: flip light and dark, and pick languages, without going to Settings. Runs once the site's data has arrived.
   function headerTools() {
     var flip = $('[data-flip]'), lb = $('[data-langs]'), lf = field(D.languageField);
@@ -225,15 +247,22 @@
     var l = held.filter(function (k) { return NAMES[k]; }).map(function (k) { return NAMES[k] + ': ' + (typeof store[k] === 'number' ? store[k] : Object.keys(store[k]).length); }); if (other) l.push(S.heldSettings + ': ' + other);
     if (!store.keep) l = [];
     if (barClosed()) l.push(S.heldBarClosed);
+    if (countRefused()) l.push(S.heldNoCount);
     if (OFF.on) { l.push(S.heldOffline); if (queue().length) l.push(S.heldWaiting + ': ' + queue().length); }
     box.hidden = false; box.textContent = '';
     box.appendChild(el('h2', { text: S.deviceTitle }));
     box.appendChild(el('p', { role: 'status', text: l.length ? S.deviceHolds : store.keep ? S.deviceYes : S.deviceNo }));
     if (l.length) box.appendChild(el('ul', {}, l.map(function (t) { return el('li', { text: t }); })));
     box.appendChild(el('p', { 'class': 'actions' }, [
-      store.keep || OFF.on || barClosed() ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : null,
+      store.keep || OFF.on || barClosed() || countRefused() ? el('button', { type: 'button', 'class': 'btn', text: S.forgetAll, 'data-tip': S.tipForget, onclick: forget }) : null,
       store.keep ? null : el('button', { type: 'button', 'class': 'btn', text: S.keepYes, onclick: function () { keep(true); } }),
       store.keep && l.length ? el('button', { type: 'button', 'class': 'btn ghost', text: S.saveMine, 'data-tip': S.tipSaveFile, onclick: saveFile }) : null]));
+    if (!S.countTitle || window.JFM_INDEX) return;
+    box.appendChild(el('h2', { text: S.countTitle }));
+    box.appendChild(el('p', { role: 'status', text: browserSaysNo() ? S.countBrowserNo : countRefused() ? S.countNo : S.countYes }));
+    if (!browserSaysNo()) box.appendChild(el('p', { 'class': 'actions' }, [countRefused()
+      ? el('button', { type: 'button', 'class': 'btn ghost', text: S.countStart, onclick: function () { setCounting(true); } })
+      : el('button', { type: 'button', 'class': 'btn', text: S.countStop, 'data-tip': S.tipCountStop, onclick: function () { setCounting(false); } })]));
   }
   function saveFile() { var o = Object.assign({}, store), a; delete o.keep; a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })), download: 'settings.json' }); a.click(); }
   function look() { ['theme', 'density', 'size', 'view'].forEach(function (k) { document.documentElement.setAttribute('data-' + k, get(k)); }); }

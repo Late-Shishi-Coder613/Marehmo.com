@@ -19,6 +19,7 @@ const meaning = require('./meaning');
 const copy = require('./copy');
 const access = require('./access');
 const proof = require('./proof');
+const stats = require('./stats');
 
 const PORT = +process.env.PORT || 4613;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -163,6 +164,11 @@ const handler = isPublic => async (req, res) => {
     if (req.method === 'POST' && origin && origin !== 'null' && origin.replace(/^https?:\/\//, '') !== req.headers.host) return send(403, 'text/plain', 'Request refused');
     // IndexNow (Bing and others): proves the address is ours. The key is public by design, it is not a password.
     { const k = store.load().settings.indexNowKey; if (isPublic && k && p === `/${k}.txt`) return send(200, 'text/plain; charset=utf-8', k); }
+    // Counting visits (src/stats.js): always the same empty answer, so a browser can't tell whether it was counted.
+    if (p === '/count' && req.method === 'POST') {
+      if (isPublic && stats.on) { let raw = ''; try { raw = await body(req, 3000); } catch { raw = ''; } let host = ''; try { host = new URL(store.load().settings.siteUrl).hostname; } catch { /* no siteUrl: no count */ } if (host) stats.take(raw, req.headers, host); }
+      return send(204, 'text/plain', '');
+    }
     if (p === '/offline.json') return send(200, 'application/json; charset=utf-8', offline());
     if (p === '/proof') return send(200, 'application/json; charset=utf-8', JSON.stringify(proof.seed()));
     // Likes, answers, messages and AI search need a solved puzzle (see proof.js). A message sent without JavaScript

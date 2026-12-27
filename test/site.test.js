@@ -423,3 +423,20 @@ test('README links to a heading in another alphabet still find it', () => {
   const id = (h.match(/id="([^"]+)"/) || [])[1];
   assert.ok(id && h.includes(`href="#${id}"`), h);
 });
+test('counting visits: a new random id every time, no search words, IP only from the Cloudflare header', () => {
+  const stats = require('../src/stats');
+  const a = stats.event({ p: '/e/x/', t: 'X', r: 'https://www.google.com/', w: 390, h: 844, l: 'en-GB' }, 'marehmo.com'), b = stats.event({ p: '/e/x/' }, 'marehmo.com');
+  assert.strictEqual(a.type, 'pageview'); assert.strictEqual(a.pathname, '/e/x/'); assert.strictEqual(a.referrer, 'https://www.google.com/');
+  assert.ok(a.anonymous_id && a.anonymous_id !== b.anonymous_id);
+  assert.strictEqual(stats.event({ p: '/browse/?q=secret' }, 'marehmo.com'), null);
+  assert.strictEqual(stats.event({ p: 'https://evil/' }, 'marehmo.com'), null);
+  assert.strictEqual(stats.event({ p: '/', r: 'https://marehmo.com/e/y/' }, 'marehmo.com').referrer, '');
+  assert.strictEqual(stats.event({ p: '/', r: 'javascript:x' }, 'marehmo.com').referrer, '');
+  const o = stats.event({ p: '/e/x/', o: 'https://github.com/a/b', x: 'Open' }, 'marehmo.com');
+  assert.strictEqual(o.type, 'outbound'); assert.deepStrictEqual(JSON.parse(o.properties), { url: 'https://github.com/a/b', text: 'Open' });
+  assert.strictEqual(stats.event({ p: '/', o: 'javascript:alert(1)' }, 'marehmo.com'), null);
+  const h = stats.headers({ 'user-agent': 'UA', 'x-count-ip': '203.0.113.9', cookie: 'c', 'cf-connecting-ip': '1.1.1.1' });
+  assert.strictEqual(h['X-Real-IP'], '203.0.113.9'); assert.strictEqual(h['user-agent'], 'UA'); assert.ok(!h.cookie && !h['cf-connecting-ip']);
+  assert.ok(!stats.headers({ 'x-count-ip': 'not an ip' })['X-Real-IP']);
+  assert.ok(!stats.on, 'off unless STATS_URL and STATS_SITE are set');
+});
