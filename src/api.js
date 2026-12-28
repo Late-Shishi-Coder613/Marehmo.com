@@ -127,7 +127,7 @@ function made(k) {
 // p: the path after /api/v1. Returns [status, object, seconds it may be cached] or null when there is no such address.
 function get(p, q) {
   const k = ctx(), e404 = what => [404, { error: `No such ${what}.` }, 60];
-  if (p === '' || p === '/') return [200, { api: VERSION, site: k.c.doc.settings.name, url: k.base, entries: k.c.entries.length, docs: `${k.base}/p/api/`,
+  if (p === '' || p === '/') return [200, { api: VERSION, site: k.c.doc.settings.name, url: k.base, entries: k.c.entries.length, docs: `${k.base}/developers/`,
     license: 'Our own write-ups: CC BY 4.0, credit MarehMo.com. READMEs and About copies keep their own license, given with each one.',
     endpoints: ['/api/v1/categories', '/api/v1/fields', '/api/v1/entries', '/api/v1/entries/{id}', '/api/v1/entries/{id}/readme', '/api/v1/entries/{id}/doc/{slug}', '/api/v1/search?q=', '/api/v1/ideas', '/api/v1/pages', '/api/v1/pages/{id}', '/api/v1/counts', '/api/v1/all'] }, 300];
   if (p === '/categories') return [200, CATS(k), 300];

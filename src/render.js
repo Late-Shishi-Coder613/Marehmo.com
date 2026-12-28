@@ -411,6 +411,9 @@ const boot = doc => `window.JFM_DEFAULTS=${JSON.stringify({ smart: true, ...doc.
 for(k in d)if(s[k]===undefined)s[k]=d[k];var h=document.documentElement;h.className='js';
 h.setAttribute('data-theme',s.theme);h.setAttribute('data-density',s.density);h.setAttribute('data-size',s.size);h.setAttribute('data-view',s.view);})();`;
 
+// How to use the public API. Listed only while the API is on; the backend address shows it anyway (server.js).
+const devPage = c => page(c, { kind: 'page', path: '/developers/', title: 'For developers: the API', body: `<article class="prose narrow"><h1>For developers: the API</h1>${markdown(require('./apidocs')((c.doc.settings.siteUrl || '').replace(/\/+$/, '')))}</article>` });
+const developers = doc => devPage(context(doc));
 // Map of web path -> function returning { type, body }. Used by both the local server and the exporter.
 function routes(doc) {
   const c = context(doc);
@@ -434,6 +437,7 @@ function routes(doc) {
   r.set('/suggest/', html(() => ideasPage(c)));
   r.set('/contact/', html(() => contactPage(c)));
   r.set('/explore/', html(() => explorePage(c)));
+  if (doc.settings.apiOn) r.set('/developers/', html(() => devPage(c)));
   r.set('/404.html', html(() => page(c, { kind: 'page', title: '404', body: `<h1>${esc(c.S.notFound)}</h1><p><a href="/">${esc(c.S.backHome)}</a></p>` })));
   r.set('/index.json', () => ({ type: 'application/json; charset=utf-8', body: JSON.stringify(index(c)) }));
   r.set('/theme.css', () => ({ type: 'text/css; charset=utf-8', body: theme(doc) }));
@@ -449,4 +453,4 @@ function routes(doc) {
   });
   return r;
 }
-module.exports = { filtered, verdict, routes, context, index, ICONS, makerOf, plain, rule };
+module.exports = { filtered, verdict, routes, context, index, ICONS, makerOf, plain, rule, developers };

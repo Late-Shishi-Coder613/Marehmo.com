@@ -200,7 +200,7 @@ const handler = isPublic => async (req, res) => {
       }
       if (req.method === 'OPTIONS') return send(204, 'text/plain', '', { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Proof', 'Access-Control-Max-Age': '86400' });
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Only GET here (and POST to /api/v1/ask).' });
-      const r = p.startsWith('/api/v1') ? apiV1.get(p.slice(7), new URL(req.url, 'http://x').searchParams) : null;
+      const r = p.startsWith('/api/v1') ? apiV1.get(p.slice(7).replace(/(.)\/+$/, '$1'), new URL(req.url, 'http://x').searchParams) : null;
       return r ? json(r[0], r[1], r[2]) : json(404, { error: 'No such address. See /api/v1/ for the list.' }, 60);
     }
     if (p === '/counts.json') return send(200, 'application/json; charset=utf-8', JSON.stringify(likes.counts()));
@@ -238,6 +238,7 @@ const handler = isPublic => async (req, res) => {
     // On the backend address every page gets an Edit button (admin/inline.js). The public site never does.
     // License files are often the same GPL or MIT text word for word, so search engines are asked to leave them out (they stay on the site).
     if (r.has(p)) { const o = page(r, p); return send(200, o.type, !isPublic && /html/.test(o.type) ? String(o.body).replace('</body>', '<script src="/admin/inline.js" defer></script></body>') : o.body, p.startsWith('/licenses/') ? { 'X-Robots-Tag': 'noindex' } : undefined); }
+    if (p === '/developers/' && !isPublic) return send(200, 'text/html; charset=utf-8', render.developers(store.load()).replace('</body>', '<script src="/admin/inline.js" defer></script></body>'));
     if (r.has(p + '/')) return send(302, 'text/plain', '', { Location: encodeURI(p) + '/' });
     const nf = page(r, '/404.html');
     send(404, nf.type, nf.body);

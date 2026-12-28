@@ -16,6 +16,9 @@ test('the public API', async () => {
   try {
     for (let i = 0; i < 100; i++) { try { await fetch('http://127.0.0.1:4892/'); break; } catch { await new Promise(r => setTimeout(r, 50)); } }
     assert.strictEqual((await pub('/')).status, 404, 'off on the public site until switched on');
+    assert.strictEqual((await fetch('http://127.0.0.1:4892/developers/')).status, 404, 'and so is its page');
+    assert.strictEqual((await back('/developers/')).status, 200, 'which the backend address shows anyway');
+    assert.ok(!(await (await fetch('http://127.0.0.1:4892/sitemap.xml')).text()).includes('developers'));
     assert.strictEqual((await back('/api/v1/')).status, 200, 'the backend address always answers');
     const doc = (await (await back('/admin/api/site')).json()).doc;
     doc.settings.apiOn = true;
@@ -57,6 +60,8 @@ test('the public API', async () => {
     assert.ok((await (await pub('/pages/about')).json()).body.length > 50);
     assert.strictEqual((await pub('/pages/nope')).status, 404);
     assert.strictEqual((await pub('/nope')).status, 404);
+    assert.strictEqual((await pub('/entries/')).status, 200, 'a slash at the end is fine');
+    assert.match(await (await fetch('http://127.0.0.1:4892/developers/')).text(), /api\/v1\/search/, 'the developers page is up while the API is on');
     assert.strictEqual((await fetch('http://127.0.0.1:4892/api/v1/', { method: 'DELETE' })).status, 405);
 
     // The full download, smaller when the asker takes gzip.
