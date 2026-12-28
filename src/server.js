@@ -212,7 +212,8 @@ const handler = isPublic => async (req, res) => {
     if (Object.hasOwn(STATIC, p)) return send(200, TYPES[path.extname(STATIC[p])], fs.readFileSync(path.join(ROOT, STATIC[p])), p.startsWith('/img/') ? { 'Cache-Control': 'public, max-age=86400' } : undefined);
     const r = getRoutes();
     // On the backend address every page gets an Edit button (admin/inline.js). The public site never does.
-    if (r.has(p)) { const o = page(r, p); return send(200, o.type, !isPublic && /html/.test(o.type) ? String(o.body).replace('</body>', '<script src="/admin/inline.js" defer></script></body>') : o.body); }
+    // License files are often the same GPL or MIT text word for word, so search engines are asked to leave them out (they stay on the site).
+    if (r.has(p)) { const o = page(r, p); return send(200, o.type, !isPublic && /html/.test(o.type) ? String(o.body).replace('</body>', '<script src="/admin/inline.js" defer></script></body>') : o.body, p.startsWith('/licenses/') ? { 'X-Robots-Tag': 'noindex' } : undefined); }
     if (r.has(p + '/')) return send(302, 'text/plain', '', { Location: encodeURI(p) + '/' });
     const nf = page(r, '/404.html');
     send(404, nf.type, nf.body);

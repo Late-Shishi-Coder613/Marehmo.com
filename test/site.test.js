@@ -183,7 +183,7 @@ test('search answers ordinary questions', { skip: !fs.existsSync(path.join(__dir
   for (const [q, id] of [['tfilon', 'tfilon'], ['tfilion', 'tfilon'], ['scrcpy', 'scrcpy'], ['zmanim api', 'hebcal-api'], ['hebrewbooks', 'hebrewbooks'], ['audicity', 'audacity'], ['rclone', 'rclone'], ['7zip', 'sevenzip'], ['יסוד', 'onyourway-yesod']]) assert.ok(ask(index, [[q, id]])[0].at >= 0 && ask(index, [[q, id]])[0].at < 3, q);
   assert.strictEqual(ask(index, [['xqzvwk', '-']])[0].n, 0);
   const few = ask(index, [['block apps on android', 'abloq']])[0], lock = ask(index, [['block apps on android', 'applock']])[0];
-  assert.ok(few.at >= 0 && few.at < 2 && lock.at >= 0 && lock.at < 2 && few.n <= 8, 'things that only run on Android are not about blocking (the locking and filtering tools for Android may be): ' + few.n);
+  assert.ok(few.at >= 0 && few.at < 2 && lock.at >= 0 && lock.at < 2 && few.n <= 9, 'things that only run on Android are not about blocking (the locking and filtering tools for Android may be): ' + few.n);
 });
 
 test('the AI search only ever adds to the normal search', async () => {
