@@ -11,6 +11,15 @@ const links = require('./links');
 const likes = require('./likes');
 const ideas = require('./ideas');
 const { searcher } = require('./search');
+const defaults = require('./defaults');
+const fs = require('fs');
+const path = require('path');
+
+// The command-line tool's version, so it can tell people when a newer one is out.
+const CLI = path.join(__dirname, '..', 'cli', 'marehmocom.py');
+let cliSeen = { at: 0, v: '' };
+const cliVersion = () => { try { const t = fs.statSync(CLI).mtimeMs; if (t !== cliSeen.at) cliSeen = { at: t, v: (/^VERSION = "([0-9.]+)"/m.exec(fs.readFileSync(CLI, 'utf8')) || [])[1] || '' }; } catch { cliSeen = { at: 0, v: '' }; } return cliSeen.v; };
+const reasons = (s, k) => String(s[k] === undefined ? defaults.settings[k] : s[k]).split('\n').map(x => x.trim()).filter(Boolean);
 
 const VERSION = 1;
 const list = v => Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v];
@@ -129,6 +138,8 @@ function get(p, q) {
   const k = ctx(), e404 = what => [404, { error: `No such ${what}.` }, 60];
   if (p === '' || p === '/') return [200, { api: VERSION, site: k.c.doc.settings.name, url: k.base, entries: k.c.entries.length, docs: `${k.base}/developers/`,
     license: 'Our own write-ups: CC BY 4.0, credit MarehMo.com. READMEs and About copies keep their own license, given with each one.',
+    email: k.c.doc.settings.reportEmail || '', forms: { report: reasons(k.c.doc.settings, 'reportReasons'), suggest: reasons(k.c.doc.settings, 'suggestReasons') },
+    cli: cliVersion() ? { version: cliVersion(), download: `${k.base}/cli/marehmocom.py`, page: `${k.base}/cli/` } : null,
     endpoints: ['/api/v1/categories', '/api/v1/fields', '/api/v1/entries', '/api/v1/entries/{id}', '/api/v1/entries/{id}/readme', '/api/v1/entries/{id}/doc/{slug}', '/api/v1/search?q=', '/api/v1/ideas', '/api/v1/pages', '/api/v1/pages/{id}', '/api/v1/counts', '/api/v1/all'] }, 300];
   if (p === '/categories') return [200, CATS(k), 300];
   if (p === '/fields') return [200, FIELDS(k), 300];

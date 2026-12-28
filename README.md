@@ -20,6 +20,7 @@ This repo is the code behind the site. The list itself isn't here: to add or fix
 - Likes, votes and "does it work with your filter" answers, kept only as totals.
 - Works without internet if you turn it on: a service worker keeps a copy of the site (about 3 MB) and refreshes only what changed when you're back online.
 - A backend for editing everything, which never runs on the public port.
+- A public JSON API (`src/api.js`, documented at `/developers/`) and a command-line tool, [`cli/marehmocom.py`](cli/) (`mm`), with a full-screen mode. The API is off until the backend's "Public API on" switch is on.
 
 ## Privacy
 
@@ -79,6 +80,7 @@ ADMIN_PASSWORD=something-long PUBLIC_PORT=4614 node src/server.js
 | `public/` | The browser script, styles, service worker and logo. |
 | `admin/` | The backend's pages. |
 | `ai/` | The optional AI search container. |
+| `cli/` | The command-line tool (one Python file) and its pip packaging. |
 | `offline/`, `tools/` | Packaging for a copy that runs on a computer with no internet. |
 | `test/` | Tests. |
 
@@ -98,4 +100,9 @@ Pull requests for the code are welcome.
 - Run `npm test` first.
 - Don't add anything that tracks visitors.
 
-To suggest a program or website, use the site rather than a pull request. To report a security problem, email admin@marehmo.com instead of opening an issue.
+To suggest a program or website, use the site rather than a pull request.
+
+## License
+
+The code is [MIT](LICENSE). The list itself (our write-ups) is CC BY 4.0 when taken through the API; READMEs shown on the site belong to their authors and keep their own licenses.
+ To report a security problem, email admin@marehmo.com instead of opening an issue.

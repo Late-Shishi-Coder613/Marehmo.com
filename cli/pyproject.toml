@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marehmocom"
+version = "1.0.0"
+description = "MarehMo.com from the command line: software and websites for bochurim"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "MarehMo.com", email = "admin@marehmo.com" }]
+classifiers = ["Environment :: Console", "Environment :: Console :: Curses", "License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3", "Operating System :: OS Independent"]
+
+[project.urls]
+Homepage = "https://marehmo.com"
+Source = "https://github.com/Late-Shishi-Coder613/Marehmo.com"
+
+[project.scripts]
+mm = "marehmocom:main"
+marehmocom = "marehmocom:main"
+
+[tool.setuptools]
+py-modules = ["marehmocom"]
