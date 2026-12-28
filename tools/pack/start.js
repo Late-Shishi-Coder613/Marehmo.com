@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const HOME = __dirname, at = (...p) => path.join(HOME, ...p), DATA = at('data');
-const PORT = +process.env.PORT || 4613, URL_ = `http://localhost:${PORT}/admin/`;
+const PORT = +process.env.PORT || 4613, URL_ = `http://localhost:${PORT}/`;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 // Windows virus scanners hold on to new files for a moment, so try for a while.
 function move(a, b) { for (let n = 0; ; n++) { try { return fs.renameSync(a, b); } catch (e) { if (n > 30) throw e; sleep(300); } } }
@@ -72,6 +72,6 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => {}); // the backend c
     return openBrowser();
   }
   tidy(); content();
-  console.log('Keep this window open while you use the backend. Closing it stops the backend.');
+  console.log(`Keep this window open while you use the backend. Closing it stops the backend.\n  ${URL_}        as the backend address shows it (Edit button top left)\n  ${URL_}admin/  the backend\n  http://localhost:${process.env.PUBLIC_PORT || 4614}/        as visitors see it`);
   run(false, true);
 })().catch(e => { console.log('Could not start: ' + e.message); process.exitCode = 1; });

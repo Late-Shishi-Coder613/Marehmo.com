@@ -25,7 +25,8 @@ const PORT = +process.env.PORT || 4613;
 const HOST = process.env.HOST || '127.0.0.1';
 const PASSWORD = process.env.ADMIN_PASSWORD || '';
 // Optional second port with the public site only. This is the one to put on the internet.
-const PUBLIC_PORT = +process.env.PUBLIC_PORT || 0;
+// A copy on another computer (JFM_COPY) also shows the public view on its own address, as the real server does: 4614 public, 4613 the backend address.
+const PUBLIC_PORT = +process.env.PUBLIC_PORT || (process.env.JFM_COPY && process.env.PUBLIC_PORT === undefined ? 4614 : 0);
 const LOOPBACK = ['127.0.0.1', 'localhost', '::1'].includes(HOST);
 // Optional: the admin from outside, through Cloudflare Access only. Keep these in .env, never in the repo.
 const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
@@ -226,7 +227,7 @@ if (!LOOPBACK && !PASSWORD) { console.error('Set ADMIN_PASSWORD before opening t
 const tidy = () => { try { reports.tidy(); } catch (e) { console.error(e); } };
 tidy(); setInterval(tidy, 36e5 * 12).unref();
 if (copy.on) copy.arrive();
-if (PUBLIC_PORT) http.createServer(handler(true)).listen(PUBLIC_PORT, HOST, () => console.log(`Public site, no backend: port ${PUBLIC_PORT}`));
+if (PUBLIC_PORT) http.createServer(handler(true)).on('error', e => { if (copy.on && e.code === 'EADDRINUSE') console.log(`Port ${PUBLIC_PORT} is in use, so the public view is off. Everything else works.`); else throw e; }).listen(PUBLIC_PORT, HOST, () => console.log(`Public site, no backend: port ${PUBLIC_PORT}`));
 http.createServer(handler(false)).listen(PORT, HOST, () => console.log(`Site:    http://localhost:${PORT}/\nBackend: http://localhost:${PORT}/admin/`));
 updater.resume();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(0));

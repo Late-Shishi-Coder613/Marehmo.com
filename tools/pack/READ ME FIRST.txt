@@ -4,12 +4,14 @@ TO OPEN THE BACKEND
   In a terminal:  <this folder>\node\node.exe <this folder>\start.js
   Or double-click start-backend-windows.bat. Keep the window open while you use it.
   Mac or Linux: install Node 22 or newer, then run start-backend-mac-linux.sh
-  Backend: http://localhost:4613/admin/
-  Site:    http://localhost:4613/
+  http://localhost:4613/        the site as the backend address shows it, with the Edit button top left
+  http://localhost:4613/admin/  the backend
+  http://localhost:4614/        the site as visitors see it on marehmo.com
+  It's a sandbox: everything you change stays in this copy. The real site is never touched.
 
 UPDATES
   In the backend, open "Updates for this copy" and type the JustBeamIt code you were given.
-  Entries and settings you changed here are kept, and new ones are added. The same page sends your changes back.
+  Entries and settings you changed here are kept, and new ones are added. The same page can send your changes back, but only if you press that button.
   Keep the update-key file private and do not delete it, or updates will not install.
 
 TO SEE THE SITE WITHOUT THE BACKEND
