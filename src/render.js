@@ -449,4 +449,4 @@ function routes(doc) {
   });
   return r;
 }
-module.exports = { filtered, verdict, routes, context, index, ICONS };
+module.exports = { filtered, verdict, routes, context, index, ICONS, makerOf, plain, rule };

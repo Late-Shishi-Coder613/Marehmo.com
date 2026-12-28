@@ -20,6 +20,7 @@ const copy = require('./copy');
 const access = require('./access');
 const proof = require('./proof');
 const stats = require('./stats');
+const apiV1 = require('./api');
 
 const PORT = +process.env.PORT || 4613;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -141,8 +142,11 @@ async function api(req, p, send) {
   return json(404, { errors: ['Not found'] });
 }
 
+// The API answers only while the backend switch is on, and on the backend address always (for trying it first).
+const apiOn = isPublic => isPublic ? apiV1.on() : true;
 const handler = isPublic => async (req, res) => {
   const send = (code, type, b, extra) => { res.writeHead(code, { ...HEADERS, ...(isPublic ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }), 'Content-Type': type, ...extra }); res.end(req.method === 'HEAD' ? undefined : b); };
+  const apiOk = () => apiOn(isPublic);
   try {
     if (!isPublic && !goodHost(req)) return send(403, 'text/plain', 'Open this at http://localhost:' + PORT);
     if (!isPublic && outside(req)) {
@@ -174,10 +178,30 @@ const handler = isPublic => async (req, res) => {
     if (p === '/proof') return send(200, 'application/json; charset=utf-8', JSON.stringify(proof.seed()));
     // Likes, answers, messages and AI search need a solved puzzle (see proof.js). A message sent without JavaScript
     // has none, so those share a small limit of their own.
-    if (req.method === 'POST' && (['/like', '/works', '/report'].includes(p) || (p === '/find' && meaning.on)) && !proof.check(req.headers['x-proof'])) {
+    if (req.method === 'POST' && (['/like', '/works', '/report'].includes(p) || (p === '/find' && meaning.on) || (p === '/api/v1/ask' && apiOk())) && !proof.check(req.headers['x-proof'])) {
       const plainForm = p === '/report' && !type.startsWith('application/json');
       if (!plainForm) return send(403, 'application/json; charset=utf-8', JSON.stringify({ ok: false, proof: true, errors: ['Please try again.'] }));
       if (noProofBusy()) return send(429, 'text/plain; charset=utf-8', 'Too many messages right now. Please try again in a few minutes.');
+    }
+    // The public API (src/api.js): JSON for the command-line tool and anyone else's, while the backend switch is on.
+    if (p.startsWith('/api/') && apiOk()) {
+      const json = (code, o, secs) => {
+        let b = JSON.stringify(o); const h = { 'Cache-Control': secs ? `public, max-age=${secs}` : 'no-store', 'Access-Control-Allow-Origin': '*', Vary: 'Accept-Encoding' };
+        if (b.length > 20000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { b = zlib.gzipSync(b); h['Content-Encoding'] = 'gzip'; }
+        return send(code, 'application/json; charset=utf-8', b, h);
+      };
+      if (p === '/api/v1/ask' && req.method === 'POST') {
+        let b; try { b = JSON.parse(await body(req, 2000)); } catch { b = null; }
+        const q = String((b || {}).q || '').trim().slice(0, 200);
+        if (!q) return json(400, { error: 'Send {"q": "what you need"}.' });
+        const hits = meaning.on && apiV1.wantsAi(q) ? await meaning.find(q) : null;
+        const results = apiV1.search(q, hits || []);
+        return json(200, { q, ai: !!(hits && hits.length), total: results.length, results: results.slice(0, 20) });
+      }
+      if (req.method === 'OPTIONS') return send(204, 'text/plain', '', { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Proof', 'Access-Control-Max-Age': '86400' });
+      if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Only GET here (and POST to /api/v1/ask).' });
+      const r = p.startsWith('/api/v1') ? apiV1.get(p.slice(7), new URL(req.url, 'http://x').searchParams) : null;
+      return r ? json(r[0], r[1], r[2]) : json(404, { error: 'No such address. See /api/v1/ for the list.' }, 60);
     }
     if (p === '/counts.json') return send(200, 'application/json; charset=utf-8', JSON.stringify(likes.counts()));
     if (p === '/like' && req.method === 'POST' && type.startsWith('application/json')) {
