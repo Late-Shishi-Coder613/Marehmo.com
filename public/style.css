@@ -354,3 +354,4 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 @media (max-width:40em){.top{transition:transform .2s ease}.top.top-away{transform:translateY(-100%)}}
 @media (max-width:40em) and (prefers-reduced-motion:reduce){.top{transition:none}}
 .ask-box{margin-top:1.2rem;padding:.3rem 1.1rem 1.1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}.ask-box h2{margin:.8rem 0 .3rem;font-size:1.15rem}
+.entry-foot{margin-top:5rem;padding-top:.5rem;border-top:1px solid var(--line)}.entry-foot>.home-sec:first-child{margin-top:1.5rem}

@@ -348,13 +348,13 @@ ${docs.length ? `<div class="doc-list"><h3>${esc(S.docsTitle)}</h3><p class="mut
 <p class="url" dir="ltr">${esc(e.url)}</p>${asks && !topic ? `<p class="muted small forum-ask">${esc(S.forumAsk)} <a href="#report" data-topic>${esc(S.forumTell)}</a></p>` : ''}</header>
 <div class="entry-cols">${HELP}<div class="entry-main">${description}
 ${linked.map(([f, es]) => `<section class="linked"${es.every(c.hid) ? ' hidden' : ''}><h2>${esc(f.label)}</h2><ul class="cards">${es.slice(0, es.length > 7 ? 5 : 7).map(x => card(c, x, c.hid(x))).join('')}</ul>${es.length > 7 ? `<details class="rest"><summary>${esc(S.andMore.replace('{n}', es.length - 5))}</summary><ul class="cards">${es.slice(5).map(x => card(c, x, c.hid(x))).join('')}</ul></details>` : ''}</section>`).join('')}
-${byMaker.length >= 1 ? `<section class="linked by-maker"${byMaker.every(c.hid) ? ' hidden' : ''}><h2>${esc(S.moreBy.replace('{maker}', maker))}</h2><ul class="cards">${byMaker.slice(0, byMaker.length > 7 ? 5 : 7).map(x => card(c, x, c.hid(x))).join('')}</ul>${byMaker.length > 7 ? `<details class="rest"><summary>${esc(S.andMore.replace('{n}', byMaker.length - 5))}</summary><ul class="cards">${byMaker.slice(5).map(x => card(c, x, c.hid(x))).join('')}</ul></details>` : ''}</section>` : ''}
 </div>
 <aside class="facts"><h2>${esc(S.details)}</h2><dl>${facts.map(([f, v]) => `<div><dt>${esc(f.label)}</dt><dd dir="auto">${v}</dd></div>`).join('')}
 <div><dt>${esc(S.added)}</dt><dd>${esc(e.added)}</dd></div><div><dt>${esc(S.lastChecked)}</dt><dd>${esc(links.worked(e) || S.notChecked)}</dd></div></dl>
 ${matrices.map(f => f.id === c.doc.settings.webFilterField ? (filtered(e) ? filterBox(c, e, f) : '') : `<h2>${esc(f.label)}</h2><table class="matrix"><tbody>${f.options.map(o => { const r = (e.values[f.id] || {})[o.id] || {}; const st = defaults.statuses.includes(r.s) ? r.s : 'untested'; return `<tr data-opt="${esc(o.id)}"><th scope="row">${esc(o.label)}</th><td class="st st-${st}">${esc(S[st])}${r.d ? ` <small>${esc(r.d)}</small>` : ''}${r.n ? `<br><small>${esc(r.n)}</small>` : ''}</td></tr>`; }).join('')}</tbody></table>`).join('')}
 </aside></div>
-${related.length ? `<section class="home-sec"><div class="sec-head"><h2>${esc(S.related)}</h2></div>${cards(c, related, '', ' tiles')}</section>` : ''}
+${byMaker.length || related.length ? `<div class="entry-foot">${byMaker.length >= 1 ? `<section class="home-sec linked by-maker"${byMaker.every(c.hid) ? ' hidden' : ''}><div class="sec-head"><h2>${esc(S.moreBy.replace('{maker}', maker))}</h2></div><ul class="cards tiles">${byMaker.slice(0, byMaker.length > 7 ? 5 : 7).map(x => card(c, x, c.hid(x))).join('')}</ul>${byMaker.length > 7 ? `<details class="rest"><summary>${esc(S.andMore.replace('{n}', byMaker.length - 5))}</summary><ul class="cards tiles">${byMaker.slice(5).map(x => card(c, x, c.hid(x))).join('')}</ul></details>` : ''}</section>` : ''}
+${related.length ? `<section class="home-sec"><div class="sec-head"><h2>${esc(S.related)}</h2></div>${cards(c, related, '', ' tiles')}</section>` : ''}</div>` : ''}
 </article>` });
 }
 
