@@ -207,7 +207,7 @@ aside>.report{margin-bottom:1rem}.title-row .report:not([open]){flex:none}
 @media (max-width:56em){.entry-cols{grid-template-rows:none}.entry-cols>.report,.entry-cols>.entry-main,.entry-cols>.facts{grid-column:1;grid-row:auto;margin-bottom:0}}
 .foot-links .contact{display:inline-block;padding:.25rem .9rem;border:1px solid currentColor;border-radius:99px;font-weight:600;text-decoration:none}.foot-links .contact:hover{text-decoration:underline}
 .love{margin:.9rem 0;font-weight:600}.love-small{font-size:.85rem;margin:0 0 .7rem}.love-small a{white-space:nowrap}
-#gone h2{margin:0 0 .6rem}#gone p{margin:.6rem 0}#gone .btn{margin-inline-start:.4rem}#gone:not([hidden])~p #ask{background:none;color:var(--accent);border:1px solid currentColor}
+#gone h2{margin:0 0 .6rem}#gone p{margin:.6rem 0}#gone .btn{margin-inline-start:.4rem}#gone:not([hidden])~.ask-box #ask{background:none;color:var(--accent);border:1px solid currentColor}
 .lost{margin:.6rem 0;font-weight:600}.lost .btn{margin-inline-start:.4rem;padding:.25rem .8rem}
 
 /* ---- The bar at the top stays there, except where there is no room for it. ---- */
@@ -353,3 +353,4 @@ body:not([data-page=home]) h1{letter-spacing:-.035em}.entry-head h1{letter-spaci
 .hid-part{display:block;margin:.15rem 0}.sep{display:none}}
 @media (max-width:40em){.top{transition:transform .2s ease}.top.top-away{transform:translateY(-100%)}}
 @media (max-width:40em) and (prefers-reduced-motion:reduce){.top{transition:none}}
+.ask-box{margin-top:1.2rem;padding:.3rem 1.1rem 1.1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}.ask-box h2{margin:.8rem 0 .3rem;font-size:1.15rem}

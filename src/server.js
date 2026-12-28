@@ -32,7 +32,7 @@ const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
 const ACCESS_TEAM = process.env.CF_ACCESS_TEAM || '', ACCESS_AUD = process.env.CF_ACCESS_AUD || '';
 const accessOk = ADMIN_HOST && ACCESS_TEAM && ACCESS_AUD ? access.make({ team: ACCESS_TEAM, aud: ACCESS_AUD, getKeys: access.getKeys }) : null;
 const ROOT = path.join(__dirname, '..');
-const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/img/logo-32.png': 'public/img/logo-32.png', '/img/logo-64.png': 'public/img/logo-64.png', '/img/logo-180.png': 'public/img/logo-180.png', '/img/logo-192.png': 'public/img/logo-192.png', '/img/logo-512.png': 'public/img/logo-512.png', '/img/share.jpg': 'public/img/share.jpg', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css' };
+const STATIC = { '/style.css': 'public/style.css', '/app.js': 'public/app.js', '/tips.js': 'public/tips.js', '/sw.js': 'public/sw.js', '/img/logo-32.png': 'public/img/logo-32.png', '/img/logo-64.png': 'public/img/logo-64.png', '/img/logo-180.png': 'public/img/logo-180.png', '/img/logo-192.png': 'public/img/logo-192.png', '/img/logo-512.png': 'public/img/logo-512.png', '/img/share.jpg': 'public/img/share.jpg', '/admin/': 'admin/index.html', '/admin/admin.js': 'admin/admin.js', '/admin/admin.css': 'admin/admin.css', '/admin/inline.js': 'admin/inline.js' };
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" };
@@ -210,7 +210,8 @@ const handler = isPublic => async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'Not allowed');
     if (Object.hasOwn(STATIC, p)) return send(200, TYPES[path.extname(STATIC[p])], fs.readFileSync(path.join(ROOT, STATIC[p])), p.startsWith('/img/') ? { 'Cache-Control': 'public, max-age=86400' } : undefined);
     const r = getRoutes();
-    if (r.has(p)) { const o = page(r, p); return send(200, o.type, o.body); }
+    // On the backend address every page gets an Edit button (admin/inline.js). The public site never does.
+    if (r.has(p)) { const o = page(r, p); return send(200, o.type, !isPublic && /html/.test(o.type) ? String(o.body).replace('</body>', '<script src="/admin/inline.js" defer></script></body>') : o.body); }
     if (r.has(p + '/')) return send(302, 'text/plain', '', { Location: encodeURI(p) + '/' });
     const nf = page(r, '/404.html');
     send(404, nf.type, nf.body);

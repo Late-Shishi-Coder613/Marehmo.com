@@ -912,7 +912,7 @@
       listEl.appendChild(frag);
       $('#count').textContent = out.length + ' ' + (out.length === 1 ? S.result : S.results);
       $('#empty').hidden = out.length > 0;
-      $('#ask').href = to('/suggest/') + (st.q ? '?idea=' + encodeURIComponent(st.q) : '');
+      var ab = $('.ask-box'); if (ab && !$('#empty').hidden) { var askIdea = $('[name=idea]', ab); if (!askIdea.value || askIdea.value === ab.getAttribute('data-q')) askIdea.value = (st.q || '').slice(0, 150); ab.setAttribute('data-q', askIdea.value); $('[name=from]', ab).value = location.pathname + location.search; $('[name=fromTitle]', ab).value = pageName(); }
       sort.value = mode;
       drawFilters(pool); 
       var s = serial(st);

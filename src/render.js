@@ -116,6 +116,15 @@ ${kind === 'way' ? `<label>${esc(S.wayContact)}<input type="email" name="contact
 <p class="muted small">${esc(S.contextNote)} ${kind === 'way' ? esc(S.wayPrivate) : `${esc(S.privateNote)} ${s.askContact ? esc(S.contactUse) : esc(S.noReply)}`} <a href="/p/privacy/">${esc(S.privacyLink)}</a></p>
 <button class="btn">${esc(S[kind + 'Send'])}</button><p class="report-status" role="status"></p></form>`;
 }
+// Under a search that found nothing: ask for it right there. It arrives as a normal suggestion; nothing goes public by itself.
+const askBox = (c, o) => { const S = c.S, s = c.doc.settings; return `<form class="feedback ask-box" action="/report" method="post" data-email="${esc(s.reportEmail || '')}" data-thanks="${esc(S.askThanks)}">
+<h2>${esc(S.askTitle)}</h2><p class="muted">${esc(S.askHelp)}</p>
+<input type="hidden" name="kind" value="suggest"><input type="hidden" name="page" value="${esc(o.path || '')}"><input type="hidden" name="title" value="${esc(o.title || s.name)}"><input type="hidden" name="button" value="“${esc(S.askForIt)}”, under a search that found nothing"><input type="hidden" name="reason" value="Something I need and can’t find"><input type="hidden" name="from" value=""><input type="hidden" name="fromTitle" value="">
+<label>${esc(S.askIdea)}<input type="text" name="idea" maxlength="150" required dir="auto" autocomplete="off"></label>
+<label>${esc(S.askMore)}<textarea name="text" rows="2" maxlength="3000" dir="auto"></textarea></label>
+<label class="trap" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<p class="muted small">${esc(S.contextNote)} ${esc(S.privateNote)} ${esc(S.noReply)} <a href="/p/privacy/">${esc(S.privacyLink)}</a></p>
+<button class="btn" id="ask">${esc(S.askForIt)}</button><p class="report-status" role="status"></p></form>`; };
 // The button for fixing or adding to a page. It opens in place, so it also works without JavaScript.
 const HELP = '<!--help-->';
 const reportForm = (c, o) => `<details class="report" id="report"><summary class="help">${esc(c.S.report)}</summary>${feedbackForm(c, o, 'report')}</details>`;
@@ -251,7 +260,7 @@ function listPage(c, o) {
 <div id="active"></div>
 ${cards(c, show, ' id="list"')}
 ${o.scope ? `<p class="missing">${esc(c.S.missing)} <a href="/suggest/">${esc(c.S.addIt)}</a></p>` : ''}
-<div id="empty" hidden><div id="gone" hidden></div><div id="nothing"><p>${esc(c.S.noResults)}</p><p class="muted">${esc(c.S.noResultsBuild)}</p></div><p><a class="btn" id="ask" href="/suggest/">${esc(c.S.askForIt)}</a></p></div>
+<div id="empty" hidden><div id="gone" hidden></div><div id="nothing"><p>${esc(c.S.noResults)}</p><p class="muted">${esc(c.S.noResultsBuild)}</p></div>${askBox(c, o)}</div>
 </div></div>` });
 }
 
